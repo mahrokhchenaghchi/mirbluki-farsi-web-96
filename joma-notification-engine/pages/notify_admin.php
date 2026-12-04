@@ -1,0 +1,352 @@
+<?php
+/**
+ * JOMA — کنسول مدیریت اعلان
+ * =========================================================================
+ * مرجع: JOMA-NOTIFICATION-ENGINE-ARCHITECTURE.md §۱۳، §۱۷
+ *
+ * دسترسی: فقط مدیر با مجوز ntf_admin (fallback: access_level >= 9)
+ *
+ * محدودیت‌های سخت که در همین فایل اعمال می‌شوند (§۱۳.۳):
+ *   · مدیر نمی‌تواند به «همهٔ کاربران» بفرستد بدون تأیید دو مرحله‌ای شمارش
+ *   · فقط انواع from_panel=true
+ *   · هر ارسال در joma_ntf_admin_log ثبت می‌شود
+ *   · مدیر نمی‌تواند ترجیحات کاربر را نادیده بگیرد (همه از ntf_emit می‌روند)
+ */
+
+require_login();
+$u = current_user();
+
+/* ---------- دسترسی ---------- */
+$isAdmin = false;
+try {
+    if (function_exists('has_perm') && has_perm('ADMIN_ACCESS')) $isAdmin = true;
+} catch (Throwable $e) {}
+if (!$isAdmin && isset($u['role_key']) && $u['role_key'] === 'admin') $isAdmin = true;
+
+if (!$isAdmin) {
+    http_response_code(403);
+    joma_header('دسترسی', array());
+    echo '<div class="card"><b>این صفحه در دسترس تو نیست.</b>';
+    echo '<p class="lede" style="margin-top:6px">دسترسی مدیریت اعلان‌ها لازم است.</p>';
+    echo '<p><a class="btn sec" href="' . e(joma_url('index.php?p=dashboard')) . '">بازگشت به داشبورد</a></p></div>';
+    joma_footer();
+    return;
+}
+
+if (!function_exists('ntf_emit')) {
+    joma_header('مدیریت اعلان', array());
+    echo '<div class="card"><b>موتور اعلان بارگذاری نشده.</b></div>';
+    joma_footer();
+    return;
+}
+
+$ok = '';
+$err = '';
+
+/* ================================================================= */
+/* اقدام‌ها                                                          */
+/* ================================================================= */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = isset($_POST['action']) ? (string) $_POST['action'] : '';
+
+    /* ---------- ساخت کمپین ---------- */
+    if ($action === 'create_campaign') {
+        $kind     = isset($_POST['kind']) ? (string) $_POST['kind'] : '';
+        $title    = isset($_POST['title']) ? trim((string) $_POST['title']) : '';
+        $body     = isset($_POST['body']) ? trim((string) $_POST['body']) : '';
+        $target   = isset($_POST['target']) ? (string) $_POST['target'] : 'me';
+
+        if (!ntf_kind_from_panel($kind)) {
+            $err = 'این نوع اعلان از پنل قابل ارسال نیست.';
+        } elseif ($title === '') {
+            $err = 'عنوان لازم است.';
+        } elseif (ntf_text_is_unsafe($title . ' ' . $body)) {
+            $err = 'متن شامل کلمهٔ حساس است. طبق سیاست حریم خصوصی، متن بیرونی باید بی‌طرف باشد.';
+        } else {
+            // تعیین مخاطب — بدون شمارش کامل، کمپین ساخته نمی‌شود
+            $ids = ntf_admin_resolve_target($target);
+            if (empty($ids)) {
+                $err = 'مخاطبی پیدا نشد.';
+            } else {
+                $res = ntf_admin_create_campaign(array(
+                    'kind'     => $kind,
+                    'title'    => $title,
+                    'body'     => $body,
+                    'target'   => $target,
+                    'user_ids' => $ids,
+                ), (int) $u['id']);
+
+                if ($res['ok']) {
+                    $ok = 'کمپین ساخته شد: ' . (int) $res['created'] . ' اعلان'
+                        . ($res['skipped'] > 0 ? ' · ' . (int) $res['skipped'] . ' مورد طبق سیاست رد شد' : '')
+                        . ($res['deferred'] > 0 ? ' · ' . (int) $res['deferred'] . ' مورد به ساعت مجاز موکول شد' : '');
+                } else {
+                    $err = $res['error'];
+                }
+            }
+        }
+    }
+
+    /* ---------- بازنشانی سطح یک کاربر ---------- */
+    elseif ($action === 'reset_level') {
+        $uid = isset($_POST['user_id']) ? (int) $_POST['user_id'] : 0;
+        if ($uid > 0 && ntf_eng_reset_admin($uid, (int) $u['id'])) {
+            $ok = 'سطح کاربر بازنشانی شد و در لاگ ثبت گردید.';
+        } else {
+            $err = 'بازنشانی انجام نشد.';
+        }
+    }
+
+    /* ---------- تولید توکن کرون ---------- */
+    elseif ($action === 'gen_cron_token') {
+        $newToken = ntf_cron_token_generate((int) $u['id']);
+        $ok = 'توکن تازه ساخته شد. توکن قبلی دیگر کار نمی‌کند.';
+        $GLOBALS['__ntf_show_token'] = $newToken;
+    }
+
+    /* ---------- اجرای دستی worker ---------- */
+    elseif ($action === 'run_worker') {
+        $r = ntf_worker_run(true);
+        $ok = 'worker: پردازش ' . (int) $r['processed']
+            . ' · ارسال ' . (int) $r['sent']
+            . ' · لغو ' . (int) $r['cancelled']
+            . ' · تعویق ' . (int) $r['deferred']
+            . ' · خطا ' . (int) $r['failed']
+            . ' · ' . (int) $r['elapsed'] . ' ثانیه';
+    }
+
+    else {
+        $err = 'درخواست نامعتبر.';
+    }
+}
+
+/* ================================================================= */
+/* داده‌های نمایش                                                     */
+/* ================================================================= */
+$stats = ntf_admin_stats();
+$levels = ntf_admin_level_distribution();
+$recent = ntf_admin_recent(30);
+$campaigns = ntf_admin_campaigns(20);
+$crowded = ntf_admin_crowded_users(5);
+
+$panelKinds = array();
+foreach (ntf_kinds() as $k => $def) {
+    if (!empty($def['from_panel'])) $panelKinds[$k] = $def;
+}
+
+joma_header('مدیریت اعلان', array(
+    array('label' => 'داشبورد', 'href' => joma_url('index.php?p=dashboard')),
+    array('label' => 'مدیریت اعلان'),
+));
+?>
+
+<?php joma_v2_pagehead('مدیریت', 'کنسول اعلان', 'نظارت، ارسال کنترل‌شده، و شفافیت کامل.', ''); ?>
+
+<?php if ($ok) echo '<p class="toast ok">' . e($ok) . '</p>'; ?>
+<?php if ($err) echo '<p class="toast bad">' . e($err) . '</p>'; ?>
+
+<?php
+$tokStatus = ntf_cron_token_status();
+$showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show_token'] : '';
+?>
+
+<!-- ==================== اتصال کرون ==================== -->
+<section class="card" style="margin-top:16px">
+  <div class="k">اتصال کرون</div>
+
+  <?php if (!$tokStatus['exists']) { ?>
+    <p class="tiny" style="margin-top:6px">
+      توکن کرون ساخته نشده. تا ساخته نشود، endpoint کرون بسته است و هیچ اعلانی به‌صورت زمان‌بندی‌شده پردازش نمی‌شود.
+    </p>
+  <?php } else { ?>
+    <p class="tiny" style="margin-top:6px">
+      توکن فعال است (<?php echo (int) $tokStatus['len']; ?> کاراکتر، شروع با <code><?php echo e($tokStatus['preview']); ?></code>).
+      مقدار کامل فقط یک‌بار — همان لحظهٔ ساخت — نمایش داده می‌شود.
+    </p>
+  <?php } ?>
+
+  <?php if ($showToken !== '') { ?>
+    <div style="margin-top:10px;padding:10px;background:var(--line,#f5f5f5);border-radius:8px">
+      <div class="tiny">آدرس کامل برای cron — همین حالا کپی کن؛ دیگر نمایش داده نمی‌شود:</div>
+      <code style="display:block;margin-top:6px;word-break:break-all;font-size:12px"><?php echo e(ntf_cron_url($showToken)); ?></code>
+    </div>
+  <?php } ?>
+
+  <form method="post" style="margin-top:12px">
+    <?php echo csrf_field(); ?>
+    <input type="hidden" name="action" value="gen_cron_token">
+    <button class="btn <?php echo $tokStatus['exists'] ? 'sec' : ''; ?> sm" type="submit">
+      <?php echo $tokStatus['exists'] ? 'ساخت توکن تازه (توکن قبلی باطل می‌شود)' : 'ساخت توکن کرون'; ?>
+    </button>
+  </form>
+
+  <details style="margin-top:12px">
+    <summary class="tiny" style="cursor:pointer">راهنمای تنظیم cron</summary>
+    <p class="tiny" style="margin-top:8px">
+      در cPanel یا پنل هاست، یک Cron Job با این مشخصات بساز:
+    </p>
+    <ul class="tiny" style="margin:6px 18px">
+      <li>تکرار: <b>هر ۵ دقیقه</b> (<code>*/5 * * * *</code>)</li>
+      <li>فرمان: <code>curl -s "ADDRESS" &gt;/dev/null 2&gt;&amp;1</code></li>
+      <li>به‌جای <code>ADDRESS</code> همان آدرسی را بگذار که بالا ساختی.</li>
+    </ul>
+    <p class="tiny">
+      تا وقتی cron تنظیم نشده، اعلان‌های درون‌برنامه‌ای ساخته می‌شوند ولی ارسال بیرونی
+      (Push) انجام نمی‌شود. مرکز اعلان کاربر همچنان کار می‌کند.
+    </p>
+  </details>
+</section>
+
+<!-- ==================== آمار ==================== -->
+<div class="grid grid-2">
+  <section class="card">
+    <div class="k">وضعیت امروز</div>
+    <div class="profile-list" style="margin-top:8px">
+      <div class="row"><span>اعلان امروز (ارسال‌شده)</span><b><?php echo (int) $stats['sent_today']; ?></b></div>
+      <div class="row"><span>لغو امروز</span><b><?php echo (int) $stats['cancelled_today']; ?></b></div>
+      <div class="row"><span>در صف</span><b><?php echo (int) $stats['queued']; ?></b></div>
+      <div class="row"><span>خوانده‌نشده (کل)</span><b><?php echo (int) $stats['unread_total']; ?></b></div>
+      <div class="row"><span>نرخ بی‌توجهی ۳۰ روز</span><b><?php echo (int) $stats['ignore_rate']; ?>%</b></div>
+    </div>
+
+    <form method="post" style="margin-top:12px">
+      <?php echo csrf_field(); ?>
+      <input type="hidden" name="action" value="run_worker">
+      <button class="btn sec sm" type="submit">اجرای دستی صف</button>
+    </form>
+    <p class="tiny" style="margin-top:6px">در حالت عادی cron این کار را می‌کند؛ این دکمه فقط برای آزمون است.</p>
+  </section>
+
+  <section class="card">
+    <div class="k">توزیع سطح تنزل</div>
+    <div class="profile-list" style="margin-top:8px">
+      <?php foreach ($levels as $lvl => $cnt) { ?>
+        <div class="row">
+          <span><?php echo (int) $lvl; ?> — <?php
+            $names = array(0 => 'عادی', 1 => 'آرام‌تر', 2 => 'کم‌تعداد', 3 => 'سکوت');
+            echo e(isset($names[$lvl]) ? $names[$lvl] : '?');
+          ?></span>
+          <b><?php echo (int) $cnt; ?></b>
+        </div>
+      <?php } ?>
+    </div>
+    <p class="tiny" style="margin-top:8px">
+      سطح ۳ یعنی اعلان ترغیبی نمی‌رود. کاربر همیشه می‌تواند خودش برگردد.
+    </p>
+  </section>
+</div>
+
+<!-- ==================== ارسال از پنل ==================== -->
+<section class="card" style="margin-top:16px">
+  <div class="k">ارسال از پنل</div>
+  <p class="tiny" style="margin-top:4px">
+    فقط انواع مجاز. هر ارسال در لاگ ثبت می‌شود و از همان مسیر سیاست‌ها می‌گذرد —
+    سقف، ساعت سکوت و ترجیحات کاربر نادیده گرفته نمی‌شود.
+  </p>
+
+  <form method="post" style="margin-top:12px">
+    <?php echo csrf_field(); ?>
+    <input type="hidden" name="action" value="create_campaign">
+
+    <div class="grid grid-2">
+      <label>
+        <span class="tiny">نوع</span>
+        <select class="inp" name="kind">
+          <?php foreach ($panelKinds as $k => $def) { ?>
+            <option value="<?php echo e($k); ?>"><?php echo e($k); ?> — <?php echo e(ntf_category_label($def['category'])); ?></option>
+          <?php } ?>
+        </select>
+      </label>
+
+      <label>
+        <span class="tiny">مخاطب</span>
+        <select class="inp" name="target">
+          <option value="me">فقط خودم (آزمون امن)</option>
+          <option value="plan_running">کاربران با برنامهٔ در حال اجرا</option>
+          <option value="no_plan">کاربران بدون برنامه</option>
+          <option value="active_7d">فعال در ۷ روز گذشته</option>
+          <option value="inactive_14d">بی‌تعامل بیش از ۱۴ روز</option>
+        </select>
+      </label>
+    </div>
+
+    <label style="display:block;margin-top:10px">
+      <span class="tiny">عنوان</span>
+      <input class="inp" type="text" name="title" maxlength="190" required
+             placeholder="کوتاه و بی‌طرف">
+    </label>
+
+    <label style="display:block;margin-top:10px">
+      <span class="tiny">متن</span>
+      <textarea class="inp" name="body" rows="3" maxlength="1000"
+                placeholder="متن درون‌برنامه — بدون دادهٔ حساس"></textarea>
+    </label>
+
+    <p class="tiny" style="margin-top:8px">
+      متن نباید شامل کلمات مربوط به وضعیت روانی، آزمون یا نمره باشد.
+      این محدودیت برای محافظت از حریم خصوصی کاربر روی صفحهٔ قفل است.
+    </p>
+
+    <button class="btn" type="submit" style="margin-top:10px">ساخت و ارسال</button>
+  </form>
+</section>
+
+<!-- ==================== کمپین‌های اخیر ==================== -->
+<section class="card" style="margin-top:16px">
+  <div class="k">کمپین‌های اخیر</div>
+  <?php if (empty($campaigns)) { ?>
+    <p class="tiny" style="margin-top:8px">هنوز کمپینی ساخته نشده.</p>
+  <?php } else { ?>
+    <div class="profile-list" style="margin-top:8px">
+      <?php foreach ($campaigns as $c) { ?>
+        <div class="row">
+          <span><?php echo e($c['title']); ?> <span class="tiny">(<?php echo e($c['kind']); ?>)</span></span>
+          <b><?php echo (int) $c['created_count']; ?> / <?php echo (int) $c['target_count']; ?></b>
+        </div>
+      <?php } ?>
+    </div>
+  <?php } ?>
+</section>
+
+<!-- ==================== پرترافیک‌ترین کاربران ==================== -->
+<section class="card" style="margin-top:16px">
+  <div class="k">پرتعدادترین دریافت‌کنندگان ۳۰ روز</div>
+  <p class="tiny" style="margin-top:4px">برای دیدن اینکه هیچ‌کس بیش از سقف دریافت نکرده.</p>
+  <?php if (empty($crowded)) { ?>
+    <p class="tiny">داده‌ای نیست.</p>
+  <?php } else { ?>
+    <div class="profile-list" style="margin-top:8px">
+      <?php foreach ($crowded as $c) { ?>
+        <div class="row">
+          <span>کاربر #<?php echo (int) $c['user_id']; ?></span>
+          <b><?php echo (int) $c['n']; ?> اعلان</b>
+        </div>
+      <?php } ?>
+    </div>
+  <?php } ?>
+</section>
+
+<!-- ==================== آخرین رخدادها ==================== -->
+<section class="card" style="margin-top:16px">
+  <div class="k">آخرین اعلان‌ها</div>
+  <?php if (empty($recent)) { ?>
+    <p class="tiny" style="margin-top:8px">هنوز اعلانی ساخته نشده.</p>
+  <?php } else { ?>
+    <div class="profile-list" style="margin-top:8px">
+      <?php foreach ($recent as $r) { ?>
+        <div class="row">
+          <span class="tiny">
+            #<?php echo (int) $r['id']; ?>
+            · <?php echo e($r['kind']); ?>
+            · <?php echo e($r['status']); ?>
+            <?php if (!empty($r['cancel_reason'])) echo '· ' . e($r['cancel_reason']); ?>
+          </span>
+          <span class="tiny"><?php echo e((string) $r['created_at']); ?></span>
+        </div>
+      <?php } ?>
+    </div>
+  <?php } ?>
+</section>
+
+<?php joma_footer(); ?>

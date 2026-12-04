@@ -1,0 +1,10 @@
+--- /tmp/jx/joma-orig/includes/v2_shell.php	2026-12-04 11:08:49.069978683 +0000
++++ /tmp/jx/joma/includes/v2_shell.php	2026-12-04 11:07:35.437752945 +0000
+@@ -38,6 +38,7 @@
+             'library' => array('کتابخانه', 'i-list'),
+             'learn' => array('آموزش', 'i-grad'),
+             'hammasir' => array('هم‌مسیر', 'i-users'),
++            'notifications' => array('اعلان‌ها', 'i-bell'),
+             'settings' => array('تنظیمات', 'i-gear'),
+             'rights' => array('حقوق داده', 'i-file'),
+         ),

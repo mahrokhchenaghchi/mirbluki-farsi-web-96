@@ -1,0 +1,33 @@
+--- /tmp/jx/joma-orig/index.php	2026-12-04 11:08:49.065978670 +0000
++++ /tmp/jx/joma/index.php	2026-12-04 11:07:50.625799511 +0000
+@@ -10,6 +10,12 @@
+     'rights',        // (فاز ۴) حقوق داده
+     'admin_console', // (فاز ۴) کنسول مدیر
+     'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر
++    // JOMA-NTF-BEGIN — مرکز اعلان (فاز ۱)
++    'notifications',     // مرکز اعلان کاربر
++    'notify_settings',   // تنظیمات اعلان کاربر
++    'notify_admin',      // کنسول مدیر اعلان (دسترسی در خود صفحه بررسی می‌شود)
++    'notify_preflight',  // پیش‌بررسی فنی — فقط مدیر، فقط خواندن
++    // JOMA-NTF-END
+ );
+ // JOMA-HAMMASIR-BEGIN
+ // اتصال حداقلی ماژول «هم‌مسیر» (Phase 1B — D26/D28/D29؛ fail-closed)
+@@ -53,5 +59,17 @@
+ // یک نقطهٔ گارد در Router — نه سه فایل صفحه. اگر تابع نبود، هیچ رفتاری عوض نمی‌شود.
+ if (function_exists('joma_role_guard')) joma_role_guard($p);
+ $file = dirname(__FILE__) . '/pages/' . $p . '.php';
++// JOMA-NTF-BEGIN — مسیر جایگزین برای صفحه‌های موتور اعلان
++// صفحه‌های اعلان داخل پوشهٔ خودشان می‌مانند تا نصب یک‌مرحله‌ای باشد.
++// این بلوک فقط چهار کلید مشخص را می‌شناسد و برای بقیهٔ صفحه‌ها بی‌اثر است.
++if (!file_exists($file)) {
++    $_joma_ntf_pages = array('notifications', 'notify_settings', 'notify_admin', 'notify_preflight');
++    if (in_array($p, $_joma_ntf_pages, true)) {
++        $_joma_ntf_file = dirname(__FILE__) . '/joma-notification-engine/pages/' . $p . '.php';
++        if (is_file($_joma_ntf_file)) $file = $_joma_ntf_file;
++    }
++    unset($_joma_ntf_pages, $_joma_ntf_file);
++}
++// JOMA-NTF-END
+ if (!file_exists($file)) $p = 'home';
+ require dirname(__FILE__) . '/pages/' . $p . '.php';
