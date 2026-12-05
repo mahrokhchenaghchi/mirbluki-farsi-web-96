@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>از این‌جا شروع کنید — نصب موتور اعلان جوما</title>
+<style>
+  :root{--ink:#1c2430;--muted:#5c6b7e;--line:#e2e7ee;--bg:#f6f7f9;--accent:#1f6feb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:Tahoma,"Segoe UI",Vazirmatn,IRANSans,sans-serif;line-height:2;font-size:16px}
+  .page{max-width:760px;margin:0 auto;padding:36px 18px 80px}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:16px;padding:34px 30px;
+         box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  h1{font-size:27px;margin:0 0 8px;line-height:1.5}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 26px}
+  .big{display:block;background:#1f6feb;color:#fff;text-decoration:none;text-align:center;
+       padding:20px;border-radius:12px;font-size:19px;font-weight:700;margin:26px 0 14px;
+       box-shadow:0 2px 6px rgba(31,111,235,.25)}
+  .big:hover{background:#1a5fd0}
+  .alt{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin:14px 0 30px}
+  .alt a{display:block;background:#fff;border:1px solid #ccd5e0;border-radius:10px;
+         padding:14px;text-align:center;text-decoration:none;color:#334155;font-size:15px;font-weight:700}
+  .alt a:hover{border-color:var(--accent);color:var(--accent)}
+  h2{font-size:18px;margin:30px 0 10px;padding-top:18px;border-top:2px solid var(--line)}
+  code{background:#f1f4f8;padding:2px 7px;border-radius:5px;font-size:14px;
+       font-family:Consolas,Monaco,monospace;direction:ltr;display:inline-block}
+  pre{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+      direction:ltr;text-align:left;overflow-x:auto;font-size:13.5px;
+      font-family:Consolas,Monaco,monospace}
+  .warn{background:#fff8e6;border-right:4px solid #e8b93b;padding:14px 16px;border-radius:8px;margin:16px 0}
+  .ok{background:#e8f7ee;border-right:4px solid #1f9d55;padding:14px 16px;border-radius:8px;margin:16px 0}
+  ul{padding-right:22px}
+  li{margin:7px 0}
+  @media(max-width:520px){.alt{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="sheet">
+
+    <h1>نصب موتور اعلان جوما</h1>
+    <p class="sub">فاز ۱ — مرکز اعلان درون‌برنامه‌ای</p>
+
+    <a class="big" href="INSTALL-FA.html">راهنمای نصب را باز کن</a>
+    <a class="big" style="background:#1f9d55;box-shadow:0 2px 6px rgba(31,157,85,.25)" href="selftest.php">آزمون نصب را اجرا کن</a>
+
+    <div class="alt">
+      <a href="ROLLBACK-FA.html">راهنمای بازگشت</a>
+      <a href="CHECKLIST-FA.html">چک‌لیست نصب</a>
+    </div>
+
+    <div class="ok">
+      <b>این فایل‌ها با دوبار کلیک در مرورگر باز می‌شوند.</b><br>
+      نیازی به نرم‌افزار خاصی نیست. روی ویندوز، مک، یا گوشی کار می‌کنند.
+    </div>
+
+    <h2>قبل از هر کاری، این را بدانید</h2>
+    <ul>
+      <li><b>جوما نمی‌شکند.</b> کل کد اعلان در یک پوشهٔ جداست. اگر آن پوشه نباشد، جوما مثل امروز کار می‌کند.</li>
+      <li><b>هیچ داده‌ای پاک نمی‌شود.</b> هفت جدول تازه ساخته می‌شود؛ جدول‌های موجود دست نمی‌خورند.</li>
+      <li><b>راه برگشت یک کلیک است.</b> تغییر نام یک پوشه، همه‌چیز را برمی‌گرداند.</li>
+    </ul>
+
+    <h2>مسیر کوتاه</h2>
+    <ol>
+      <li>راهنمای نصب را باز کنید</li>
+      <li>مرحلهٔ ۱: بکاپ بگیرید</li>
+      <li>مرحلهٔ ۲: ZIP را آپلود و Extract کنید</li>
+      <li>مرحلهٔ ۳: صفحهٔ <code>setup.php</code> را باز کنید و دکمهٔ نصب را بزنید</li>
+      <li>مرحلهٔ ۴: در phpMyAdmin فایل SQL را Import کنید</li>
+      <li>مرحلهٔ ۵: نتیجه را ببینید</li>
+      <li>سپس صفحهٔ <code>selftest.php</code> را باز کنید تا همه‌چیز خودکار آزموده شود</li>
+    </ol>
+
+    <h2>آدرس صفحهٔ نصب</h2>
+    <p>بعد از آپلود، این آدرس را در مرورگر باز کنید:</p>
+    <pre>https://دامنه‌ی-شما/joma/joma-notification-engine/setup.php</pre>
+    <p>باید با حساب <b>مدیر</b> وارد جوما شده باشید.</p>
+
+    <div class="warn">
+      <b>اگر قبلاً نسخهٔ قدیمی را آپلود کرده‌اید:</b><br>
+      هیچ مشکلی نیست. این پوشه را روی همان آپلود کنید و دکمهٔ «Extract» را بزنید.
+      فایل‌های قدیمی بازنویسی می‌شوند. بعد مرحلهٔ ۳ راهنما را انجام دهید.
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

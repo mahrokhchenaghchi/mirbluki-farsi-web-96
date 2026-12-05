@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>راهنمای نصب موتور اعلان جوما</title>
+<style>
+  :root{--ink:#1c2430;--muted:#5c6b7e;--line:#e2e7ee;--bg:#f6f7f9;--accent:#1f6feb}
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+       font-family:Tahoma,"Segoe UI",Vazirmatn,IRANSans,sans-serif;
+       line-height:2;font-size:16px}
+  .page{max-width:820px;margin:0 auto;padding:28px 18px 80px}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px 30px;
+         box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  h1{font-size:26px;margin:0 0 10px;line-height:1.5}
+  h2{font-size:21px;margin:38px 0 12px;padding-top:18px;border-top:2px solid var(--line)}
+  h3{font-size:17px;margin:26px 0 8px;color:#22303f}
+  p{margin:10px 0}
+  ul,ol{padding-right:24px;margin:10px 0}
+  li{margin:6px 0}
+  ul.check{list-style:none;padding-right:4px}
+  ul.check li{margin:8px 0;font-size:15.5px}
+  code{background:#f1f4f8;padding:2px 6px;border-radius:5px;font-size:14px;
+        font-family:Consolas,Monaco,monospace;direction:ltr;display:inline-block}
+  pre{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+       overflow-x:auto;direction:ltr;text-align:left;font-size:13.5px;line-height:1.75;
+       font-family:Consolas,Monaco,monospace;margin:14px 0}
+  blockquote{margin:14px 0;padding:12px 16px;background:#fff8e6;border-right:4px solid #e8b93b;
+              border-radius:8px;color:#6b5320}
+  blockquote p{margin:0}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:right;vertical-align:top}
+  th{background:#f3f6fa;font-weight:700}
+  tr:nth-child(even) td{background:#fafbfd}
+  hr{border:0;border-top:1px solid var(--line);margin:34px 0}
+  a{color:var(--accent)}
+  .topnav{margin-bottom:18px;display:flex;gap:8px;flex-wrap:wrap}
+  .topnav a{font-size:14px;padding:8px 14px;background:#fff;border:1px solid var(--line);
+             border-radius:20px;text-decoration:none;color:#334155}
+  .topnav a:hover{border-color:var(--accent);color:var(--accent)}
+  @media print{body{background:#fff} .sheet{border:0;box-shadow:none;padding:0}
+                .topnav{display:none} h2{page-break-after:avoid} pre{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topnav">
+    <a href="INSTALL-FA.html">راهنمای نصب</a>
+    <a href="ROLLBACK-FA.html">راهنمای بازگشت</a>
+    <a href="CHECKLIST-FA.html">چک‌لیست</a>
+  </div>
+  <div class="sheet">
+<h1>نصب موتور اعلان جوما — قدم به قدم، با کلیک</h1>
+<p><b>این نسخه بدون Terminal و بدون SSH است.</b></p>
+<p>همه‌چیز از داخل مرورگر و پنل هاست انجام می‌شود.</p>
+<hr>
+<h2>چهار چیز را از اول بدانید</h2>
+<p><b>۱. این کار جوما را نمی‌شکند.</b></p>
+<p>همهٔ کد اعلان در یک پوشهٔ جدا به نام <code>joma-notification-engine</code> است. اگر آن پوشه نباشد، جوما مثل امروز کار می‌کند.</p>
+<p><b>۲. هیچ داده‌ای پاک نمی‌شود.</b></p>
+<p>هفت جدول <b>تازه</b> با پیشوند <code>joma_ntf_</code> ساخته می‌شود. هیچ جدول موجودی دست نمی‌خورد.</p>
+<p><b>۳. راه برگشت یک کلیک است.</b></p>
+<p>در هر لحظه، با تغییر نام یک پوشه، همه‌چیز به حالت قبل برمی‌گردد.</p>
+<p><b>۴. زمان لازم:</b> حدود ۳۰ دقیقه.</p>
+<hr>
+<h2>نقشهٔ کلی — پنج مرحله</h2>
+<table>
+<tr><th>مرحله</th><th>چه کاری</th><th>چطور</th><th>زمان</th></tr>
+<tr><td>۱</td><td>بکاپ بگیرید</td><td>phpMyAdmin + File Manager</td><td>۱۰ دقیقه</td></tr>
+<tr><td>۲</td><td>فایل‌ها را آپلود کنید</td><td>File Manager</td><td>۵ دقیقه</td></tr>
+<tr><td>۳</td><td><b>دکمهٔ نصب را بزنید</b></td><td>یک صفحهٔ ساده در مرورگر</td><td>۲ دقیقه</td></tr>
+<tr><td>۴</td><td>جدول‌ها را بسازید</td><td>phpMyAdmin</td><td>۵ دقیقه</td></tr>
+<tr><td>۵</td><td>نتیجه را ببینید</td><td>مرورگر</td><td>۳ دقیقه</td></tr>
+</table>
+<p><b>مرحلهٔ ۳ قبلاً به SSH نیاز داشت. حالا فقط یک دکمه است.</b></p>
+<hr>
+<h1>مرحلهٔ ۱ — بکاپ</h1>
+<blockquote>اگر قبلاً این را انجام داده‌اید، بروید به مرحلهٔ ۲.</blockquote>
+<h2>۱.۱ — از دیتابیس</h2>
+<ol>
+<li>مرورگر را باز کنید. بروید به پنل هاست خود.</li>
+<ul>
+<li>معمولاً: <code>yourdomain.com/cpanel</code></li>
+<li>یا: <code>yourdomain.com:2083</code></li>
+<li>نام کاربری و رمز هاست را وارد کنید.</li>
+<li>بالای صفحه یک <b>کادر جست‌وجو</b> هست. در آن تایپ کنید: <code>phpMyAdmin</code></li>
+<li>روی آیکون <b>phpMyAdmin</b> کلیک کنید. صفحهٔ جدیدی باز می‌شود.</li>
+<li><b>ستون سمت چپ</b> را نگاه کنید. لیست دیتابیس‌ها آن‌جاست.</li>
+<li>روی نام دیتابیس جوما <b>کلیک</b> کنید.</li>
+<li>در <b>نوار بالای صفحه</b>، زبانهٔ <b>Export</b> را بزنید.</li>
+<li>مطمئن شوید <b>Quick</b> انتخاب است و فرمت <b>SQL</b>.</li>
+<li>دکمهٔ <b>Export</b> یا <b>Go</b> را در پایین بزنید.</li>
+<li>یک فایل <code>.sql</code> دانلود می‌شود.</li>
+</ul>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>در پوشهٔ Downloads کامپیوترتان یک فایل <code>.sql</code> هست و حجمش صفر نیست.</p>
+<p><b>نامش را عوض کنید</b> به: <code>joma-database-2026-10-22.sql</code></p>
+<p><b>❌ اگر فایل دانلود نشد:</b></p>
+<ul>
+<li>شاید پنجرهٔ دانلود مسدود شده — بالای مرورگر نگاه کنید</li>
+<li>شاید دیتابیس را انتخاب نکرده‌اید — از مرحلهٔ ۶ دوباره</li>
+</ul>
+<hr>
+<h2>۱.۲ — از فایل‌ها</h2>
+<ol>
+<li>به صفحهٔ اصلی cPanel برگردید.</li>
+<li>در کادر جست‌وجو تایپ کنید: <code>File Manager</code></li>
+<li>روی <b>File Manager</b> کلیک کنید.</li>
+<li>یک صفحه با دو ستون باز می‌شود.</li>
+<li>در <b>ستون چپ</b>، روی <b>public_html</b> کلیک کنید.</li>
+<li>در <b>ستون راست</b>، پوشهٔ <code>joma</code> را پیدا کنید.</li>
+<li>روی پوشهٔ <code>joma</code> <b>راست‌کلیک</b> کنید.</li>
+<li>گزینهٔ <b>Compress</b> را بزنید.</li>
+<li>در پنجرهٔ باز شده:</li>
+<ul>
+<li><b>Compression Type:</b> <code>Zip</code> را انتخاب کنید</li>
+<li>در کادر <b>File name</b> تایپ کنید: <code>joma-files-2026-10-22</code></li>
+<li>دکمهٔ <b>Compress File(s)</b> را بزنید.</li>
+<li>کمی صبر کنید. فایل زیپ ساخته می‌شود.</li>
+<li>روی فایل زیپ <b>راست‌کلیک</b> کنید → <b>Download</b></li>
+</ul>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>فایل <code>joma-files-2026-10-22.zip</code> در Downloads شما هست.</p>
+<p><b>❌ اگر گزینهٔ Compress ندیدید:</b></p>
+<p>حتماً روی پوشه راست‌کلیک کرده‌اید؟ اگر روی فایل کلیک کنید منوی فرق می‌کند.</p>
+<hr>
+<h2>۱.۳ — یادداشت</h2>
+<p>جایی بنویسید:</p>
+<pre>
+تاریخ: ۱۴۰۵/____/____
+دیتابیس: joma-database-__________.sql
+فایل‌ها: joma-files-__________.zip
+</pre>
+<p><b>⛔ اگر این دو فایل را ندارید، جلوتر نروید.</b></p>
+<hr>
+<h1>مرحلهٔ ۲ — آپلود</h1>
+<h2>۲.۱ — وارد پوشهٔ جوما شوید</h2>
+<ol>
+<li>در cPanel، <b>File Manager</b> را باز کنید.</li>
+<li>در ستون چپ روی <b>public_html</b> کلیک کنید.</li>
+<li>در ستون راست، روی پوشهٔ <code>joma</code> <b>دوبار کلیک</b> کنید.</li>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>مسیر بالای صفحه باید این را نشان دهد: <code>/public_html/joma</code></p>
+<p>و در ستون راست باید <code>index.php</code>، <code>includes</code>، <code>pages</code>، <code>config</code> را ببینید.</p>
+<p><b>⛔ این‌ها را تغییر ندهید:</b></p>
+<p><code>config/config.php</code> • <code>includes/store.php</code> • <code>functions/success.php</code></p>
+<hr>
+<h2>۲.۲ — آپلود ZIP</h2>
+<ol>
+<li>در نوار بالای صفحه، دکمهٔ <b>Upload</b> را بزنید.</li>
+<li>یک صفحهٔ جدید باز می‌شود.</li>
+<li>روی <b>Select File</b> کلیک کنید. (یا فایل را با ماوس داخل کادر بکشید)</li>
+<li>فایل <code>joma-notification-engine-v1-phase1.zip</code> را از Downloads انتخاب کنید.</li>
+<li>صبر کنید تا نوار آپلود به <b>۱۰۰٪</b> برسد.</li>
+<li>پیام سبز <b>Upload Complete</b> را ببینید.</li>
+<li>روی <b>Go Back to /public_html/joma</b> کلیک کنید.</li>
+</ol>
+<hr>
+<h2>۲.۳ — Extract (استخراج)</h2>
+<ol>
+<li>در لیست فایل‌ها، فایل <code>joma-notification-engine-v1-phase1.zip</code> را پیدا کنید.</li>
+<li>روی آن <b>راست‌کلیک</b> کنید.</li>
+<li><b>Extract</b> را بزنید.</li>
+<li>در پنجرهٔ باز شده، در کادر مسیر باید این باشد: <code>/public_html/joma</code></li>
+<ul>
+<li>اگر خالی بود، همین را تایپ کنید.</li>
+<li><b>Extract File(s)</b> را بزنید.</li>
+<li>صفحه‌ای با لیست فایل‌ها باز می‌شود. ببندیدش.</li>
+<li><b>صفحه را نوسازی کنید</b> — کلید <code>F5</code>.</li>
+</ul>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>یک پوشهٔ جدید به نام <code>joma-notification-engine</code> می‌بینید. روی آن دوبار کلیک کنید. باید داخلش این‌ها باشند:</p>
+<pre>
+install/   pages/   includes/   database/   config/   api/   patches/   setup.php
+</pre>
+<p><b>❌ اگر پوشهٔ <code>joma-notification-engine</code> نبود:</b></p>
+<p>یعنی Extract در مسیر اشتباه انجام شده. آن پوشه را پاک کنید و از ۲.۳ دوباره.</p>
+<hr>
+<h2>۲.۴ — پاک کردن ZIP</h2>
+<ol>
+<li>فایل <code>joma-notification-engine-v1-phase1.zip</code> را انتخاب کنید (تیک بزنید).</li>
+<li><b>Delete</b> را بزنید و تأیید کنید.</li>
+</ol>
+<hr>
+<h1>مرحلهٔ ۳ — دکمهٔ نصب (اینجا کار اصلی انجام می‌شود)</h1>
+<blockquote><b>این مرحله جای کدنویسی شما را می‌گیرد.</b> فقط یک صفحه باز می‌کنید و دکمه می‌زنید.</blockquote>
+<h2>۳.۱ — صفحهٔ نصب را باز کنید</h2>
+<ol>
+<li>جوما را در مرورگر باز کنید و <b>با حساب مدیر وارد شوید</b>.</li>
+<ul>
+<li>اگر مطمئن نیستید حساب مدیر دارید، از من بپرسید.</li>
+<li>در نوار آدرس مرورگر، این آدرس را تایپ کنید (به‌جای <code>دامنه‌ی-شما</code> دامنهٔ خودتان):</li>
+</ul>
+</ol>
+<pre>
+https://دامنه‌ی-شما/joma/joma-notification-engine/setup.php
+</pre>
+<ol>
+<li>Enter بزنید.</li>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>صفحه‌ای به فارسی می‌بینید با عنوان <b>«نصب موتور اعلان جوما»</b> و دو عدد:</p>
+<pre>
+ویرایش فایل‌های جوما: ۰ از ۴
+کپی صفحه‌ها: ۰ از ۴
+</pre>
+<p><b>❌ اگر دیدید «این صفحه فقط برای مدیر است»:</b></p>
+<p>با حساب مدیر وارد نشده‌اید. اول وارد جوما شوید، بعد آدرس را دوباره بزنید.</p>
+<p><b>❌ اگر صفحهٔ سفید یا خطای ۴۰۴ دیدید:</b></p>
+<p>یعنی فایل‌ها درست آپلود نشده‌اند. برگردید به مرحلهٔ ۲.</p>
+<hr>
+<h2>۳.۲ — اول «بررسی» را بزنید</h2>
+<ol>
+<li>دکمهٔ <b>«۱) بررسی کن (بدون تغییر)»</b> را بزنید.</li>
+<li>یک لیست می‌بینید با علامت‌های ✓ و ×.</li>
+</ol>
+<p><b>✅ اگر همه ✓ بودند:</b></p>
+<p>همه‌چیز آماده است. بروید به ۳.۳.</p>
+<p><b>❌ اگر یک × قرمز دیدید:</b></p>
+<p>متنش می‌گوید مشکل چیست. رایج‌ترین‌ها:</p>
+<table>
+<tr><th>پیام</th><th>معنی</th><th>چه کنید</th></tr>
+<tr><td><code>قابل نوشتن نیست — مجوز فایل را روی ۶۴۴ بگذارید</code></td><td>File Manager → راست‌کلیک روی فایل → <b>Change Permissions</b> → <code>644</code></td></tr>
+<tr><td><code>پوشهٔ pages/ قابل نوشتن نیست</code></td><td>راست‌کلیک روی پوشه → <b>Change Permissions</b> → <code>755</code></td></tr>
+<tr><td><code>نقطهٔ موردنظر پیدا نشد</code></td><td>نسخهٔ جوما با این بسته نمی‌خواند — <b>بایستید و بگویید</b></td></tr>
+</table>
+<blockquote>هیچ تغییری در این مرحله انجام نمی‌شود. امن است.</blockquote>
+<hr>
+<h2>۳.۳ — دکمهٔ نصب را بزنید</h2>
+<ol>
+<li>دکمهٔ آبی <b>«۲) نصب کن»</b> را بزنید.</li>
+<li>یک پنجرهٔ تأیید باز می‌شود. <b>OK</b> را بزنید.</li>
+<li>صبر کنید (۱ تا ۳ ثانیه).</li>
+<li>صفحه نوسازی می‌شود.</li>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>باید این را ببینید:</p>
+<pre>
+ویرایش فایل‌های جوما: ۴ از ۴
+کپی صفحه‌ها: ۴ از ۴
+
+نصب انجام شد
+</pre>
+<p>و زیرش هشت خط با ✓ سبز.</p>
+<p><b>❌ اگر دیدید «یک فایل خراب شد — همه‌چیز خودکار برگشت»:</b></p>
+<p>نصب‌کننده خودش جلوی خرابی را گرفته. جوما سالم است. <b>همین پیام را بفرستید</b> — به کمک نیاز دارم.</p>
+<p><b>❌ اگر دیدید «قبل از نصب باید یک چیز درست شود»:</b></p>
+<p>همان لیست قرمز را نشان می‌دهد. مشکل را حل کنید و دوباره ۳.۲.</p>
+<hr>
+<h2>۳.۴ — صفحهٔ نصب را پاک کنید</h2>
+<ol>
+<li>به File Manager برگردید.</li>
+<li>وارد <code>joma-notification-engine</code> شوید.</li>
+<li>روی فایل <code>setup.php</code> راست‌کلیک کنید → <b>Delete</b></li>
+</ol>
+<blockquote>اگر یادتان برود هم مشکلی نیست (فقط با حساب مدیر کار می‌کند)، ولی بهتر است پاک شود.</blockquote>
+<hr>
+<h1>مرحلهٔ ۴ — ساخت جدول‌ها</h1>
+<h2>۴.۱ — Import</h2>
+<ol>
+<li>در cPanel، <b>phpMyAdmin</b> را باز کنید.</li>
+<li>در ستون چپ، روی <b>دیتابیس جوما</b> کلیک کنید.</li>
+<li>در نوار بالا، زبانهٔ <b>Import</b> را بزنید.</li>
+<li><b>Choose File</b> را بزنید.</li>
+</ol>
+<p><b>توجه:</b> فایل SQL روی هاست است، نه کامپیوتر شما. اول دانلودش کنید:</p>
+<ol>
+<li>File Manager → <code>joma/joma-notification-engine/database/</code></li>
+<li>روی <code>notify-schema.sql</code> راست‌کلیک → <b>Download</b></li>
+<li>حالا در phpMyAdmin همان فایل دانلودشده را انتخاب کنید.</li>
+</ol>
+<ol>
+<li>دکمهٔ <b>Import</b> یا <b>Go</b> را در پایین بزنید.</li>
+<li>صبر کنید.</li>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>پیام سبز:</p>
+<pre>
+Import has been successfully finished, 8 queries executed.
+</pre>
+<p>(عدد ممکن است کمی فرق کند)</p>
+<p><b>سپس چشمی بررسی کنید:</b></p>
+<ol>
+<li>در ستون چپ روی دیتابیس کلیک کنید.</li>
+<li><code>F5</code> بزنید.</li>
+<li>در لیست جدول‌ها باید این هفت مورد را ببینید:</li>
+</ol>
+<pre>
+joma_ntf_items
+joma_ntf_prefs
+joma_ntf_engagement
+joma_ntf_subscriptions
+joma_ntf_deliveries
+joma_ntf_campaigns
+joma_ntf_admin_log
+</pre>
+<p><b>❌ اگر پیام <code>Table already exists</code> بود:</b></p>
+<p>مشکلی نیست — جدول‌ها قبلاً ساخته شده بودند.</p>
+<p><b>❌ اگر پیام دیگری بود:</b></p>
+<p>عکس بگیرید و بفرستید. <b>چیزی را Drop نکنید.</b></p>
+<hr>
+<h1>مرحلهٔ ۵ — نتیجه را ببینید</h1>
+<h2>۵.۱ — جوما سالم است؟</h2>
+<ol>
+<li>جوما را در مرورگر باز کنید: <code>https://دامنه‌ی-شما/joma/</code></li>
+<li>داخل شوید.</li>
+<li>داشبورد باید مثل همیشه بیاید.</li>
+<li>منو را باز کنید. در بخش <b>«بیشتر»</b> باید <b>«اعلان‌ها»</b> را ببینید.</li>
+</ol>
+<p><b>❌ اگر جوما بالا نیامد:</b></p>
+<p>فوراً برو به <b>مرحلهٔ ۷</b> (بازگشت). نصب را ادامه نده.</p>
+<p><b>❌ اگر جوما بالا آمد ولی «اعلان‌ها» نبود:</b></p>
+<p>مرحلهٔ ۳ کامل انجام نشده. برگردید به ۳.۳.</p>
+<hr>
+<h2>۵.۲ — صفحهٔ پیش‌پرواز</h2>
+<ol>
+<li>با حساب <b>مدیر</b> این آدرس را باز کنید:</li>
+</ol>
+<pre>
+https://دامنه‌ی-شما/joma/index.php?p=notify_preflight
+</pre>
+<ol>
+<li>صفحه‌ای با کارت‌های رنگی می‌بینید.</li>
+</ol>
+<p><b>معنی رنگ‌ها:</b></p>
+<table>
+<tr><th>رنگ</th><th>معنی</th><th>چه کنید</th></tr>
+<tr><td><b>سبز</b> ✓</td><td>درست است</td><td>کاری نکنید</td></tr>
+<tr><td><b>زرد</b> !</td><td>کار می‌کند، بهتر است درست شود</td><td>یادداشت کنید</td></tr>
+<tr><td><b>قرمز</b> ×</td><td>مشکل جدی</td><td><b>جلو نروید</b> — بفرستید</td></tr>
+<tr><td><b>آبی</b> i</td><td>فقط اطلاع</td><td>—</td></tr>
+</table>
+<p><b>این‌ها باید سبز باشند:</b></p>
+<ul class="check">
+<li>☐ اتصال به پایگاه داده — «برقرار»</li>
+<li>☐ جدول‌های موتور اعلان — «۷ از ۷ ساخته شده»</li>
+<li>☐ دسترسی نوشتن در data/ — «قابل نوشتن»</li>
+</ul>
+<p><b>این‌ها می‌توانند زرد باشند (مشکلی نیست):</b></p>
+<ul>
+<li><code>gmp</code> یا <code>bcmath</code> — فقط سرعت</li>
+<li>HTTPS — فقط برای فاز ۲</li>
+</ul>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>هیچ کارت قرمزی نیست و «۷ از ۷» را می‌بینید.</p>
+<p><b>از صفحه عکس بگیرید</b> (<code>Print Screen</code> یا <code>Ctrl+P</code> → Save as PDF).</p>
+<hr>
+<h2>۵.۳ — تنظیمات کاربر</h2>
+<ol>
+<li>بروید به: <code>https://دامنه‌ی-شما/joma/index.php?p=settings</code></li>
+<li>بخش <b>«اعلان‌ها»</b> را پیدا کنید.</li>
+<li>باید بنویسد: <b>«اعلان خودکار فعال شده است»</b> (نه متن قدیمی).</li>
+<li>یک دکمه برای رفتن به تنظیمات اعلان‌ها هست.</li>
+</ol>
+<p><b>✅ از کجا بفهمم درست شد؟</b></p>
+<p>متن جدید را دیدید و دکمه‌ها کار می‌کنند.</p>
+<hr>
+<h1>مرحلهٔ ۵.۴ — آزمون خودکار (توصیه می‌شود)</h1>
+<p>یک صفحه هست که همه‌چیز را خودش می‌آزماید. کاری از شما لازم نیست.</p>
+<ol>
+<li>با حساب <b>مدیر</b> این آدرس را باز کنید:</li>
+</ol>
+<pre>
+https://دامنه‌ی-شما/joma/joma-notification-engine/selftest.php
+</pre>
+<ol>
+<li>صبر کنید. صفحه خودش شش آزمون را اجرا می‌کند.</li>
+</ol>
+<p><b>✅ اگر دیدید «همهٔ ۶ آزمون موفق بود»:</b></p>
+<p>نصب کامل و سالم است. تبریک.</p>
+<p><b>⚠️ اگر دیدید «۳ از ۶ آزمون موفق بود»:</b></p>
+<p>هر آزمون شکست‌خورده یک توضیح زرد دارد که می‌گوید چه کار کنید. مثلاً:</p>
+<p>«یعنی فایل includes/bootstrap.php ویرایش نشده. مرحلهٔ ۳ نصب را انجام دهید.»</p>
+<ol>
+<li>بعد از آزمون، فایل <code>selftest.php</code> را از File Manager پاک کنید.</li>
+</ol>
+<blockquote><b>این صفحه فقط یک ردیف آزمایشی می‌سازد و همان را پاک می‌کند.</b> به هیچ کاربر دیگری اعلان نمی‌فرستد.</blockquote>
+<hr>
+<h1>مرحلهٔ ۶ — Cron (اختیاری، می‌توانید بعداً)</h1>
+<blockquote><b>لازم نیست همین حالا.</b> بدون Cron، مرکز اعلان کار می‌کند. Cron فقط پردازش صف را انجام می‌دهد.</blockquote>
+<h2>۶.۱ — ساخت توکن</h2>
+<ol>
+<li>بروید به: <code>https://دامنه‌ی-شما/joma/index.php?p=admin_notifications</code></li>
+<li>بخش <b>«اتصال کرون»</b> را پیدا کنید.</li>
+<li>دکمهٔ <b>«ساخت توکن کرون»</b> را بزنید.</li>
+<li>یک آدرس نمایش داده می‌شود. <b>همین حالا کپی کنید</b> — دیگر نشان داده نمی‌شود.</li>
+<li>در فایل متنی ذخیره کنید.</li>
+</ol>
+<blockquote>⚠️ این توکن مثل کلید است. در پیام یا جای عمومی نگذارید.</blockquote>
+<h2>۶.۲ — Cron Job</h2>
+<ol>
+<li>در cPanel، <b>Cron Jobs</b> را باز کنید.</li>
+<li>در بخش <b>Add New Cron Job</b>:</li>
+<ul>
+<li><b>Common Settings:</b> <code>Every 5 Minutes (<i>/5 </i> <i> </i> *)</code></li>
+<li><b>Command:</b> (به‌جای <code>ADDRESS</code> آدرسی که کپی کردید)</li>
+</ul>
+</ol>
+<pre>
+     curl -s &quot;ADDRESS&quot; &gt;/dev/null 2&gt;&amp;1
+</pre>
+<ol>
+<li><b>Add New Cron Job</b> را بزنید.</li>
+</ol>
+<hr>
+<h1>مرحلهٔ ۷ — بازگشت</h1>
+<blockquote><b>این را قبل از مشکل بخوانید، نه بعد از آن.</b></blockquote>
+<h2>بازگشت سریع — ۳۰ ثانیه</h2>
+<ol>
+<li>File Manager → <code>public_html/joma</code></li>
+<li>روی پوشهٔ <code>joma-notification-engine</code> <b>راست‌کلیک</b></li>
+<li><b>Rename</b></li>
+<li>نام را بگذارید: <code>joma-notification-engine-OFF</code></li>
+<li><b>OK</b></li>
+<li><code>F5</code> بزنید و جوما را باز کنید.</li>
+</ol>
+<p><b>چه اتفاقی می‌افتد؟</b></p>
+<table>
+<tr><th>مورد</th><th>نتیجه</th></tr>
+<tr><td>جوما</td><td>✅ مثل قبل</td></tr>
+<tr><td>منوی «اعلان‌ها»</td><td>حذف می‌شود</td></tr>
+<tr><td>چهار آدرس اعلان</td><td>به صفحهٔ اصلی می‌روند</td></tr>
+<tr><td>متن تنظیمات</td><td>قدیمی برمی‌گردد</td></tr>
+<tr><td><b>داده‌ها</b></td><td><b>دست‌نخورده می‌مانند</b></td></tr>
+</table>
+<h2>بازگشت کامل (اگر خواستید همه‌چیز پاک شود)</h2>
+<ol>
+<li>اول نام پوشه را به <code>joma-notification-engine</code> برگردانید.</li>
+<li>جوما را با حساب <b>مدیر</b> باز کنید.</li>
+<li>این آدرس را بزنید:</li>
+</ol>
+<pre>
+https://دامنه‌ی-شما/joma/joma-notification-engine/setup.php
+</pre>
+<ol>
+<li>پایین صفحه، بخش <b>«راه بازگشت»</b> را ببینید.</li>
+<li>دکمهٔ <b>«برگرداندن فایل‌های اصلی»</b> را بزنید.</li>
+<li>تأیید کنید.</li>
+</ol>
+<p>حالا چهار فایل جوما دقیقاً به حالت قبل برگشته‌اند.</p>
+<p>برای پاک کردن جدول‌ها (اختیاری، فقط اگر داده لازم ندارید):</p>
+<ul>
+<li>phpMyAdmin → هفت جدول <code>joma_ntf_*</code> را انتخاب → <b>Drop</b></li>
+</ul>
+<p>جزئیات بیشتر: <code>ROLLBACK-FA.md</code></p>
+<hr>
+<h1>چک‌لیست نهایی</h1>
+<ul class="check">
+<li>☐ بکاپ دیتابیس گرفتم (<code>joma-database-____.sql</code>)</li>
+<li>☐ بکاپ فایل‌ها گرفتم (<code>joma-files-____.zip</code>)</li>
+<li>☐ پوشهٔ <code>joma-notification-engine</code> در <code>public_html/joma/</code> هست</li>
+<li>☐ صفحهٔ <code>setup.php</code> باز شد</li>
+<li>☐ دکمهٔ «بررسی» را زدم — همه ✓ بود</li>
+<li>☐ دکمهٔ «نصب» را زدم — «۴ از ۴» و «۴ از ۴» دیدم</li>
+<li>☐ <code>setup.php</code> را پاک کردم</li>
+<li>☐ هفت جدول <code>joma_ntf_</code> ساخته شدند</li>
+<li>☐ جوما بالا می‌آید</li>
+<li>☐ «اعلان‌ها» در منو هست</li>
+<li>☐ پیش‌پرواز هیچ قرمزی ندارد</li>
+<li>☐ در تنظیمات، متن جدید را دیدم</li>
+<li>☐ صفحهٔ <code>selftest.php</code> را باز کردم و «همهٔ ۶ آزمون موفق بود» دیدم</li>
+<li>☐ <code>selftest.php</code> را پاک کردم</li>
+</ul>
+<p><b>اگر همه تیک خورد: نصب موفق است.</b> ✅</p>
+<hr>
+<h1>اگر جایی گیر کردید</h1>
+<p><b>بایستید. حدس نزنید.</b></p>
+<ol>
+<li>از صفحه عکس بگیرید (<code>Print Screen</code>)</li>
+<li>بنویسید: «مرحلهٔ X — این پیام آمد»</li>
+<li>بفرستید</li>
+</ol>
+<p>مسیر بازگشت همیشه باز است: <b>مرحلهٔ ۷</b>.</p>
+<hr>
+<h1>آنچه در این نسخه نیست</h1>
+<table>
+<tr><th>چیز</th><th>وضعیت</th></tr>
+<tr><td>ارسال Push به گوشی</td><td>فاز ۲</td></tr>
+<tr><td>آیکون رسمی برند</td><td>منتظر لوگوی شما</td></tr>
+<tr><td>پیامک</td><td>بستهٔ جدا</td></tr>
+<tr><td>نصب روی صفحهٔ خانه</td><td>فاز ۲</td></tr>
+</table>
+<p><b>آنچه کار می‌کند:</b> مرکز اعلان، سقف ۱۲ در هفته، ساعات سکوت، تنزل تطبیقی، تنظیمات کاربر، کنسول مدیر.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>راهنمای بازگشت</title>
+<style>
+  :root{--ink:#1c2430;--muted:#5c6b7e;--line:#e2e7ee;--bg:#f6f7f9;--accent:#1f6feb}
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+       font-family:Tahoma,"Segoe UI",Vazirmatn,IRANSans,sans-serif;
+       line-height:2;font-size:16px}
+  .page{max-width:820px;margin:0 auto;padding:28px 18px 80px}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px 30px;
+         box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  h1{font-size:26px;margin:0 0 10px;line-height:1.5}
+  h2{font-size:21px;margin:38px 0 12px;padding-top:18px;border-top:2px solid var(--line)}
+  h3{font-size:17px;margin:26px 0 8px;color:#22303f}
+  p{margin:10px 0}
+  ul,ol{padding-right:24px;margin:10px 0}
+  li{margin:6px 0}
+  ul.check{list-style:none;padding-right:4px}
+  ul.check li{margin:8px 0;font-size:15.5px}
+  code{background:#f1f4f8;padding:2px 6px;border-radius:5px;font-size:14px;
+        font-family:Consolas,Monaco,monospace;direction:ltr;display:inline-block}
+  pre{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+       overflow-x:auto;direction:ltr;text-align:left;font-size:13.5px;line-height:1.75;
+       font-family:Consolas,Monaco,monospace;margin:14px 0}
+  blockquote{margin:14px 0;padding:12px 16px;background:#fff8e6;border-right:4px solid #e8b93b;
+              border-radius:8px;color:#6b5320}
+  blockquote p{margin:0}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:right;vertical-align:top}
+  th{background:#f3f6fa;font-weight:700}
+  tr:nth-child(even) td{background:#fafbfd}
+  hr{border:0;border-top:1px solid var(--line);margin:34px 0}
+  a{color:var(--accent)}
+  .topnav{margin-bottom:18px;display:flex;gap:8px;flex-wrap:wrap}
+  .topnav a{font-size:14px;padding:8px 14px;background:#fff;border:1px solid var(--line);
+             border-radius:20px;text-decoration:none;color:#334155}
+  .topnav a:hover{border-color:var(--accent);color:var(--accent)}
+  @media print{body{background:#fff} .sheet{border:0;box-shadow:none;padding:0}
+                .topnav{display:none} h2{page-break-after:avoid} pre{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topnav">
+    <a href="INSTALL-FA.html">راهنمای نصب</a>
+    <a href="ROLLBACK-FA.html">راهنمای بازگشت</a>
+    <a href="CHECKLIST-FA.html">چک‌لیست</a>
+  </div>
+  <div class="sheet">
+<h1>بازگشت کامل به وضعیت قبل — راهنمای جداگانه</h1>
+<p><b>این فایل را کپی کنید، پرینت بگیرید، یا در گوشی نگه دارید.</b></p>
+<p>اگر روزی نصب را انجام دادید و بعد خواستید برگردید، این تنها چیزی است که لازم دارید.</p>
+<hr>
+<h2>دو نوع بازگشت داریم — کدام را می‌خواهید؟</h2>
+<table>
+<tr><th>نوع</th><th>چه اتفاقی می‌افتد</th><th>چه وقتی</th></tr>
+<tr><td><b>الف — خاموش کردن سریع</b></td><td>جوما دقیقاً مثل قبل. اعلان‌ها خاموش. <b>هیچ داده‌ای پاک نمی‌شود.</b></td><td>۹۹٪ مواقع همین را می‌خواهید</td></tr>
+<tr><td><b>ب — پاک‌سازی کامل</b></td><td>همه‌چیز به حالت قبل، جدول‌ها هم پاک می‌شوند</td><td>فقط وقتی مطمئنید دادهٔ اعلان لازم ندارید</td></tr>
+</table>
+<hr>
+<h1>الف — خاموش کردن سریع (۳۰ ثانیه)</h1>
+<p>این روش <b>کاملاً برگشت‌پذیر</b> است. یعنی بعداً می‌توانید دوباره روشنش کنید.</p>
+<h2>مراحل</h2>
+<ol>
+<li>در مرورگر بروید به پنل هاست (cPanel).</li>
+<li><b>File Manager</b> را باز کنید.</li>
+<li>وارد <code>public_html</code> شوید، بعد وارد <code>joma</code>.</li>
+<li>پوشهٔ <code>joma-notification-engine</code> را پیدا کنید.</li>
+<li>روی آن <b>راست‌کلیک</b> کنید.</li>
+<li><b>Rename</b> را انتخاب کنید.</li>
+<li>در کادر نام، این را بنویسید:</li>
+</ol>
+<pre>
+   joma-notification-engine-OFF
+</pre>
+<p>(فقط <code>-OFF</code> به آخرش اضافه می‌شود)</p>
+<ol>
+<li><b>OK</b> یا <b>Save</b> را بزنید.</li>
+<li>مرورگر را باز کنید و جوما را ببینید.</li>
+</ol>
+<h2>چه چیزی عوض می‌شود؟</h2>
+<table>
+<tr><th>مورد</th><th>بعد از خاموش کردن</th></tr>
+<tr><td>داشبورد و همهٔ صفحه‌های جوما</td><td>✅ دقیقاً مثل قبل</td></tr>
+<tr><td>آیتم «اعلان‌ها» در منو</td><td>حذف می‌شود</td></tr>
+<tr><td>آدرس‌های <code>?p=notifications</code> و مشابه</td><td>به صفحهٔ اصلی برمی‌گردند</td></tr>
+<tr><td>متن صفحهٔ تنظیمات</td><td>متن قدیمی برمی‌گردد</td></tr>
+<tr><td>جدول‌های <code>joma_ntf_</code></td><td><b>می‌مانند</b> — دست‌نخورده</td></tr>
+<tr><td>اعلان‌های کاربران</td><td><b>می‌مانند</b> — پاک نمی‌شوند</td></tr>
+<tr><td>تنظیمات کاربران</td><td><b>می‌مانند</b></td></tr>
+</table>
+<h2>از کجا بفهمم درست شد؟</h2>
+<ol>
+<li>جوما را باز کنید — داشبورد باید مثل همیشه بیاید.</li>
+<li>منو را باز کنید — «اعلان‌ها» نباید باشد.</li>
+<li>کد زیر را در مرورگر باز کنید — باید به صفحهٔ اصلی بپرد (نه خطا):</li>
+</ol>
+<pre>
+   https://دامنه‌ی-شما/joma/index.php?p=notifications
+</pre>
+<h2>چطور دوباره روشن کنم؟</h2>
+<p>نام پوشه را از <code>joma-notification-engine-OFF</code> به همان <code>joma-notification-engine</code> برگردانید. تمام.</p>
+<hr>
+<h1>ب — پاک‌سازی کامل</h1>
+<blockquote><b>قبل از این کار مطمئن شوید:</b> می‌خواهید برگردید و دیگر اعلان‌ها را نمی‌خواهید. این روش برخلاف روش الف، جدول‌ها را پاک می‌کند.</blockquote>
+<h2>ب.۱ — برگرداندن چهار فایل جوما</h2>
+<h3>راه ساده — با یک دکمه (بدون SSH)</h3>
+<ol>
+<li>جوما را با حساب <b>مدیر</b> باز کنید.</li>
+<li>این آدرس را بزنید:</li>
+</ol>
+<pre>
+https://دامنه‌ی-شما/joma/joma-notification-engine/setup.php
+</pre>
+<blockquote>اگر قبلاً پوشه را rename کرده‌اید، آدرس <code>-OFF</code> می‌گیرد:</blockquote>
+<blockquote><code>.../joma-notification-engine-OFF/setup.php</code></blockquote>
+<ol>
+<li>پایین صفحه، بخش <b>«راه بازگشت»</b> را ببینید.</li>
+<li>دکمهٔ <b>«برگرداندن فایل‌های اصلی»</b> را بزنید.</li>
+<li>تأیید کنید.</li>
+</ol>
+<p>خروجی نشان می‌دهد کدام فایل‌ها برگشتند.</p>
+<blockquote><b>اگر پوشه را rename کرده‌اید:</b> اول نام را به <code>joma-notification-engine</code> برگردانید، بعد این کار را بکنید. (چون صفحه باید بتواند فایل‌ها را پیدا کند.)</blockquote>
+<h3>راه خط فرمان (اگر SSH دارید)</h3>
+<pre>
+cd ~/public_html/joma
+php joma-notification-engine/install/install.php --undo
+</pre>
+<h3>اگر SSH ندارید (دستی)</h3>
+<p>نصب‌کننده، قبل از تغییر هر فایل، یک نسخهٔ پشتیبان گرفته است. اینجا هستند:</p>
+<pre>
+public_html/joma/joma-notification-engine/_install-backup/
+</pre>
+<p>(اگر پوشه را rename کرده‌اید: <code>joma-notification-engine-OFF/_install-backup/</code>)</p>
+<p>داخلش چهار فایل با همین ساختار هست:</p>
+<pre>
+_install-backup/
+├── index.php
+├── includes/
+│   ├── bootstrap.php
+│   └── v2_shell.php
+└── pages/
+    └── settings.php
+</pre>
+<p><b>کاری که باید بکنید:</b></p>
+<ol>
+<li>در File Manager، یک پنجره برای <code>_install-backup</code> باز کنید.</li>
+<li>در پنجرهٔ دیگر (یا زبانهٔ دیگر مرورگر)، پوشهٔ <code>joma</code> را باز کنید.</li>
+<li>فایل <code>index.php</code> داخل <code>_install-backup</code> را کپی کنید.</li>
+<li>در <code>public_html/joma</code>، روی <code>index.php</code> <b>راست‌کلیک</b> → <b>Copy</b> … نه. این‌طور انجام دهید:</li>
+<ul>
+<li>روی فایل داخل <code>_install-backup</code> راست‌کلیک → <b>Copy</b></li>
+<li>بروید به <code>public_html/joma</code></li>
+<li><b>Paste</b> بزنید</li>
+<li>پیام «file exists — overwrite?» می‌آید → <b>Overwrite</b> را بزنید</li>
+<li>همین کار را برای سه فایل دیگر تکرار کنید:</li>
+<li><code>includes/bootstrap.php</code> → <code>public_html/joma/includes/</code></li>
+<li><code>includes/v2_shell.php</code> → <code>public_html/joma/includes/</code></li>
+<li><code>pages/settings.php</code> → <code>public_html/joma/pages/</code></li>
+</ul>
+</ol>
+<p><b>از کجا بفهمم درست شد؟</b> جوما را باز کنید. صفحهٔ تنظیمات باید متن قدیمی «اعلان خودکار فعلاً فعال نیست» را نشان دهد.</p>
+<h2>ب.۲ — پاک کردن جدول‌ها (اختیاری)</h2>
+<blockquote>⚠️ <b>فقط اگر مطمئنید.</b> این کار همهٔ اعلان‌های ذخیره‌شده و تنظیمات کاربران را پاک می‌کند.</blockquote>
+<ol>
+<li>phpMyAdmin را باز کنید.</li>
+<li>دیتابیس جوما را انتخاب کنید.</li>
+<li>تیک هفت جدول زیر را بزنید:</li>
+<ul>
+<li><code>joma_ntf_items</code></li>
+<li><code>joma_ntf_prefs</code></li>
+<li><code>joma_ntf_engagement</code></li>
+<li><code>joma_ntf_subscriptions</code></li>
+<li><code>joma_ntf_deliveries</code></li>
+<li><code>joma_ntf_campaigns</code></li>
+<li><code>joma_ntf_admin_log</code></li>
+<li>از منوی پایین، <b>Drop</b> را انتخاب کنید.</li>
+<li>تأیید کنید (<code>Yes</code>).</li>
+</ul>
+</ol>
+<h2>ب.۳ — حذف پوشهٔ موتور</h2>
+<ol>
+<li>در File Manager، پوشهٔ <code>joma-notification-engine</code> (یا <code>-OFF</code>) را انتخاب کنید.</li>
+<li><b>Delete</b> را بزنید.</li>
+<li>تأیید کنید.</li>
+</ol>
+<h2>ب.۴ — حذف Cron Job (اگر ساخته بودید)</h2>
+<ol>
+<li>در cPanel، <b>Cron Jobs</b> را باز کنید.</li>
+<li>Cron Job مربوط به اعلان را پیدا کنید (در ستون Command، آدرسی با <code>notify_cron</code> دارد).</li>
+<li>روی <b>Delete</b> کلیک کنید.</li>
+</ol>
+<hr>
+<h1>اگر جوما بالای نیامد — بازگشت اضطراری</h1>
+<p><b>اول آرام باشید.</b> نصب‌کننده طوری ساخته شده که اگر فایلی خراب شود، خودش همه‌چیز را برمی‌گرداند. اگر باز هم جوما بالا نیامد:</p>
+<h2>راه ۱ — خاموش کردن پوشه (اولین کاری که باید بکنید)</h2>
+<p>مرحلهٔ «الف» بالا را انجام دهید: پوشه را rename کنید به <code>joma-notification-engine-OFF</code>.</p>
+<p>سپس مرورگر را نوسازی کنید. در بیشتر موارد همین کافی است.</p>
+<h2>راه ۲ — اگر باز هم بالا نیامد</h2>
+<p>یعنی یکی از چهار فایل جوما خراب شده. از _install-backup برگردانید (بخش ب.۱ بالا).</p>
+<h2>راه ۳ — اگر هیچ‌کدام کار نکرد</h2>
+<p>از بکاپ کامل مرحلهٔ ۰ استفاده کنید:</p>
+<ol>
+<li>فایل <code>joma-files-YYYY-MM-DD.zip</code> را از کامپیوترتان پیدا کنید.</li>
+<li>در File Manager، پوشهٔ <code>joma</code> را rename کنید به <code>joma-broken</code>.</li>
+<li>زیپ بکاپ را آپلود و استخراج کنید.</li>
+<li>مطمئن شوید پوشهٔ <code>joma</code> با فایل‌های قدیمی ساخته شده.</li>
+<li>جوما را باز کنید.</li>
+</ol>
+<p>بعد در phpMyAdmin، فایل <code>joma-database-YYYY-MM-DD.sql</code> را از طریق <b>Import</b> برگردانید.</p>
+<p><b>اگر به این مرحله رسیدید، حتماً به من بگویید.</b> این یعنی چیزی جدی خراب شده و باید با هم بررسی کنیم.</p>
+<hr>
+<h1>چه چیزی را <b>هرگز</b> پاک نکنید</h1>
+<p>این‌ها به جوما مربوط‌اند، نه به اعلان‌ها. پاک کردنشان جوما را می‌شکند:</p>
+<ul>
+<li>❌ <code>includes/store.php</code></li>
+<li>❌ <code>functions/success.php</code></li>
+<li>❌ <code>config/config.php</code></li>
+<li>❌ پوشهٔ <code>pages/</code> (فقط چهار فایل اعلان را می‌توانید حذف کنید، نه بقیه)</li>
+<li>❌ جدول‌های <code>joma_users</code>، <code>joma_plans</code>، <code>joma_performance_events</code> یا هر جدول بدون پیشوند <code>joma_ntf_</code></li>
+</ul>
+<hr>
+<h1>خلاصهٔ یک‌خطی</h1>
+<blockquote><b>برای خاموش کردن:</b> نام پوشهٔ <code>joma-notification-engine</code> را به <code>joma-notification-engine-OFF</code> تغییر دهید.</blockquote>
+<blockquote></blockquote>
+<blockquote><b>برای روشن کردن دوباره:</b> همان نام را برگردانید.</blockquote>
+  </div>
+</div>
+</body>
+</html>

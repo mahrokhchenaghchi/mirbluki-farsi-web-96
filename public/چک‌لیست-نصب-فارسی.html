@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چک‌لیست نصب</title>
+<style>
+  :root{--ink:#1c2430;--muted:#5c6b7e;--line:#e2e7ee;--bg:#f6f7f9;--accent:#1f6feb}
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+       font-family:Tahoma,"Segoe UI",Vazirmatn,IRANSans,sans-serif;
+       line-height:2;font-size:16px}
+  .page{max-width:820px;margin:0 auto;padding:28px 18px 80px}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px 30px;
+         box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  h1{font-size:26px;margin:0 0 10px;line-height:1.5}
+  h2{font-size:21px;margin:38px 0 12px;padding-top:18px;border-top:2px solid var(--line)}
+  h3{font-size:17px;margin:26px 0 8px;color:#22303f}
+  p{margin:10px 0}
+  ul,ol{padding-right:24px;margin:10px 0}
+  li{margin:6px 0}
+  ul.check{list-style:none;padding-right:4px}
+  ul.check li{margin:8px 0;font-size:15.5px}
+  code{background:#f1f4f8;padding:2px 6px;border-radius:5px;font-size:14px;
+        font-family:Consolas,Monaco,monospace;direction:ltr;display:inline-block}
+  pre{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+       overflow-x:auto;direction:ltr;text-align:left;font-size:13.5px;line-height:1.75;
+       font-family:Consolas,Monaco,monospace;margin:14px 0}
+  blockquote{margin:14px 0;padding:12px 16px;background:#fff8e6;border-right:4px solid #e8b93b;
+              border-radius:8px;color:#6b5320}
+  blockquote p{margin:0}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:right;vertical-align:top}
+  th{background:#f3f6fa;font-weight:700}
+  tr:nth-child(even) td{background:#fafbfd}
+  hr{border:0;border-top:1px solid var(--line);margin:34px 0}
+  a{color:var(--accent)}
+  .topnav{margin-bottom:18px;display:flex;gap:8px;flex-wrap:wrap}
+  .topnav a{font-size:14px;padding:8px 14px;background:#fff;border:1px solid var(--line);
+             border-radius:20px;text-decoration:none;color:#334155}
+  .topnav a:hover{border-color:var(--accent);color:var(--accent)}
+  @media print{body{background:#fff} .sheet{border:0;box-shadow:none;padding:0}
+                .topnav{display:none} h2{page-break-after:avoid} pre{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topnav">
+    <a href="INSTALL-FA.html">راهنمای نصب</a>
+    <a href="ROLLBACK-FA.html">راهنمای بازگشت</a>
+    <a href="CHECKLIST-FA.html">چک‌لیست</a>
+  </div>
+  <div class="sheet">
+<h1>چک‌لیست بررسی موفقیت نصب</h1>
+<p>این صفحه را پرینت بگیرید یا در گوشی باز کنید. بعد از نصب، یکی‌یکی تیک بزنید.</p>
+<p><b>تاریخ نصب:</b> ۱۴۰۵/____/____</p>
+<p><b>نام دامنه:</b> ______________________</p>
+<hr>
+<h2>بخش ۱ — قبل از نصب</h2>
+<ul class="check">
+<li>☐ بکاپ دیتابیس گرفتم و نامش تاریخ دارد: <code>joma-database-__________.sql</code></li>
+<li>☐ بکاپ فایل‌ها گرفتم و نامش تاریخ دارد: <code>joma-files-__________.zip</code></li>
+<li>☐ هر دو فایل را در جای امنی (نه فقط روی هاست) نگه داشتم</li>
+<li>☐ می‌دانم رمز ورود مدیر جوما چیست</li>
+<li>☐ می‌دانم دیتابیس جوما کدام است</li>
+</ul>
+<p><b>اگر یکی از این‌ها را ندارید، جلو نروید.</b></p>
+<hr>
+<h2>بخش ۲ — آپلود و استخراج</h2>
+<ul class="check">
+<li>☐ فایل ZIP را در <code>public_html/joma/</code> آپلود کردم</li>
+<li>☐ روی آن راست‌کلیک کردم و Extract زدم</li>
+<li>☐ صفحه را نوسازی کردم (F5)</li>
+<li>☐ پوشهٔ <code>joma-notification-engine</code> را می‌بینم</li>
+<li>☐ داخلش این پوشه‌ها را می‌بینم: <code>includes</code>, <code>pages</code>, <code>install</code>, <code>database</code>, <code>config</code>, <code>patches</code></li>
+<li>☐ فایل ZIP را پاک کردم</li>
+</ul>
+<p><b>بررسی دقیق‌تر — داخل <code>joma-notification-engine/includes/</code> این فایل‌ها باید باشند:</b></p>
+<ul class="check">
+<li>☐ <code>notify_boot.php</code></li>
+<li>☐ <code>notify_core.php</code></li>
+<li>☐ <code>notify_policy.php</code></li>
+<li>☐ <code>notify_settings_box.php</code></li>
+<li>☐ <code>notify_worker.php</code></li>
+</ul>
+<p><b>اگر هر کدام نبود، بسته ناقص است — بگویید.</b></p>
+<hr>
+<h2>بخش ۳ — اجرای نصب‌کننده</h2>
+<ul class="check">
+<li>☐ دستور <code>--check</code> را اجرا کردم (اگر SSH دارم)</li>
+<li>☐ در بررسی، هیچ <code>[خطا]</code> ندیدم</li>
+<li>☐ دستور اصلی نصب را اجرا کردم</li>
+<li>☐ در پایان پیام «تمام شد» دیدم</li>
+<li>☐ در لیست، ۸ فایل تغییرکرده بود</li>
+</ul>
+<p><b>اگر SSH ندارم:</b></p>
+<ul class="check">
+<li>☐ می‌دانم که مرحلهٔ ۳ به کمک نیاز دارد و از شما کمک گرفته‌ام</li>
+<li>☐ (یا) تغییرات را دستی و با راهنمایی انجام دادم</li>
+</ul>
+<hr>
+<h2>بخش ۴ — دیتابیس</h2>
+<ul class="check">
+<li>☐ در phpMyAdmin، دیتابیس جوما را انتخاب کردم</li>
+<li>☐ زبانهٔ Import را زدم</li>
+<li>☐ فایل <code>notify-schema.sql</code> را انتخاب و Import کردم</li>
+<li>☐ پیام سبز موفقیت دیدم</li>
+<li>☐ در لیست جدول‌ها، این هفت مورد را می‌بینم:</li>
+</ul>
+<ul class="check">
+<li>☐ <code>joma_ntf_items</code></li>
+<li>☐ <code>joma_ntf_prefs</code></li>
+<li>☐ <code>joma_ntf_engagement</code></li>
+<li>☐ <code>joma_ntf_subscriptions</code></li>
+<li>☐ <code>joma_ntf_deliveries</code></li>
+<li>☐ <code>joma_ntf_campaigns</code></li>
+<li>☐ <code>joma_ntf_admin_log</code></li>
+</ul>
+<p><b>اگر پیام <code>Table already exists</code> دیدید، مشکلی نیست — قبلاً ساخته شده بود.</b></p>
+<hr>
+<h2>بخش ۵ — جوما سالم است؟</h2>
+<ul class="check">
+<li>☐ جوما را در مرورگر باز کردم</li>
+<li>☐ با حساب خودم وارد شدم</li>
+<li>☐ داشبورد مثل همیشه آمد</li>
+<li>☐ صفحهٔ «حال من» باز می‌شود</li>
+<li>☐ صفحهٔ «برنامه من» باز می‌شود</li>
+<li>☐ در منوی «بیشتر»، آیتم <b>«اعلان‌ها»</b> را می‌بینم</li>
+</ul>
+<p><b>اگر داشبورد بالا نیامد:</b> به مرحلهٔ ۷ بروید (بازگشت). نصب را ادامه ندهید.</p>
+<hr>
+<h2>بخش ۶ — صفحه‌های اعلان کار می‌کنند؟</h2>
+<p>با حساب مدیر، این چهار آدرس را باز کنید:</p>
+<ul class="check">
+<li>☐ <code>index.php?p=notifications</code> — صفحهٔ اعلان‌ها باز می‌شود</li>
+<li>☐ <code>index.php?p=notify_settings</code> — تنظیمات اعلان باز می‌شود (دسته‌ها و ساعات سکوت)</li>
+<li>☐ <code>index.php?p=admin_notifications</code> — پنل مدیر باز می‌شود</li>
+<li>☐ <code>index.php?p=notify_preflight</code> — بررسی پیش‌پرواز باز می‌شود</li>
+</ul>
+<p><b>با حساب یک کاربر عادی (اگر دارید):</b></p>
+<ul class="check">
+<li>☐ <code>index.php?p=admin_notifications</code> را باز کردم → باید «دسترسی» بدهد، نه پنل</li>
+<li>☐ این درست است و نشان می‌دهد امنیت کار می‌کند</li>
+</ul>
+<hr>
+<h2>بخش ۷ — پیش‌پرواز: رنگ‌ها</h2>
+<p>در صفحهٔ <code>notify_preflight</code>:</p>
+<ul class="check">
+<li>☐ <b>اتصال به پایگاه داده</b> — سبز، «برقرار»</li>
+<li>☐ <b>جدول‌های موتور اعلان</b> — «۷ از ۷ ساخته شده»</li>
+<li>☐ <b>دسترسی نوشتن در data/</b> — «قابل نوشتن»</li>
+<li>☐ <b>نسخهٔ PHP</b> — ۷.۴ یا بالاتر</li>
+<li>☐ هیچ کارت <b>قرمزی</b> نیست</li>
+</ul>
+<p><b>اگر کارت قرمز دیدم:</b></p>
+<ul class="check">
+<li>☐ عکس گرفتم</li>
+<li>☐ نام کارت قرمز را نوشتم: ______________________</li>
+<li>☐ فرستادم</li>
+<li>☐ <b>جلو نرفتم</b></li>
+</ul>
+<p><b>کارت‌های زرد که مشکلی نیستند:</b></p>
+<ul class="check">
+<li>☐ <code>gmp</code> یا <code>bcmath</code> — اختیاری</li>
+<li>☐ HTTPS — فقط برای فاز ۲ لازم است</li>
+</ul>
+<hr>
+<h2>بخش ۸ — تنظیمات کاربر</h2>
+<p>با حساب خودم:</p>
+<ul class="check">
+<li>☐ به <code>index.php?p=settings</code> رفتم</li>
+<li>☐ بخش «اعلان‌ها» را دیدم</li>
+<li>☐ متن «اعلان خودکار فعال شده است» را دیدم (نه متن قدیمی)</li>
+<li>☐ دکمه‌ای برای رفتن به «تنظیمات اعلان‌ها» هست</li>
+<li>☐ یک دسته را خاموش کردم و ذخیره کردم</li>
+<li>☐ بعد از نوسازی، خاموش مانده بود</li>
+</ul>
+<hr>
+<h2>بخش ۹ — Cron (اختیاری)</h2>
+<p>می‌توانید این را برای بعد بگذارید.</p>
+<ul class="check">
+<li>☐ به <code>index.php?p=admin_notifications</code> رفتم</li>
+<li>☐ توکن کرون ساختم</li>
+<li>☐ آدرس را کپی کردم و در جای امنی نگه داشتم</li>
+<li>☐ در cPanel، Cron Job ساختم با <code><i>/5 </i> <i> </i> *</code></li>
+<li>☐ چند دقیقه بعد، در پنل دیدم که اجرا ثبت شده</li>
+</ul>
+<hr>
+<h2>بخش ۱۰ — تأیید نهایی</h2>
+<p>جمع‌بندی:</p>
+<ul class="check">
+<li>☐ همهٔ بخش‌های ۱ تا ۸ تیک خوردند</li>
+<li>☐ هیچ کارت قرمزی در پیش‌پرواز نیست</li>
+<li>☐ جوما مثل قبل کار می‌کند</li>
+<li>☐ اعلان‌ها کار می‌کنند</li>
+</ul>
+<p><b>اگر همه تیک خورد → نصب موفق است.</b> ✅</p>
+<p><b>اگر چیزی تیک نخورد → همان بخش را به من بگویید، نه بقیه را.</b></p>
+<hr>
+<h2>بخش ۱۱ — طرح بازگشت من</h2>
+<p>اگر روزی خواستم برگردم، این کارها را می‌کنم:</p>
+<ol>
+<li>به File Manager می‌روم</li>
+<li>پوشهٔ <code>joma-notification-engine</code> را rename می‌کنم به <code>joma-notification-engine-OFF</code></li>
+<li>تمام — جوما برمی‌گردد، داده‌ها پاک نمی‌شوند</li>
+</ol>
+<ul class="check">
+<li>☐ این را خواندم و می‌دانم کجا است (<code>install/ROLLBACK-FA.md</code>)</li>
+<li>☐ فایل <code>ROLLBACK-FA.md</code> را در جای امنی ذخیره کردم</li>
+</ul>
+<hr>
+<h2>یادداشت‌های من</h2>
+<pre>
+تاریخ نصب: ______________________
+نام دامنه: ______________________
+مسیر جوما: ______________________
+نام دیتابیس: ______________________
+کارت‌های زرد پیش‌پرواز: ______________________
+______________________________________________
+______________________________________________
+</pre>
+  </div>
+</div>
+</body>
+</html>
