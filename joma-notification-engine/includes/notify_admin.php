@@ -15,7 +15,7 @@
  * @param string $target
  * @return array
  */
-function ntf_admin_resolve_target($target) {
+function ntf_admin_resolve_target($target, array $args = array()) {
     $ids = array();
 
     try {
@@ -52,6 +52,16 @@ function ntf_admin_resolve_target($target) {
             return $ids;
         }
 
+        // §۱۳.۲ گام ۱: «یک کاربر» — شناسه از ورودی می‌آید، پس فقط عدد مثبت.
+        if ($target === 'one_user') {
+            $one = isset($args['user_id']) ? (int) $args['user_id'] : 0;
+            if ($one > 0) {
+                $exists = joma_query_one('SELECT id FROM joma_users WHERE id = ?', 'i', array($one));
+                if ($exists) $ids[] = $one;
+            }
+            return $ids;
+        }
+
         if ($target === 'inactive_14d') {
             $rows = joma_query(
                 'SELECT user_id AS id FROM joma_ntf_engagement
@@ -67,6 +77,52 @@ function ntf_admin_resolve_target($target) {
     }
 
     return $ids;
+}
+
+/**
+ * جست‌وجوی کاربر برای انتخاب مخاطب (§۱۳.۲ گام ۱).
+ * فقط به مدیر نمایش داده می‌شود؛ فقط فیلدهای لازم برمی‌گردند (بدون ایمیل/تلفن).
+ *
+ * @param string $q
+ * @param int    $limit
+ * @return array  [{id, name, username, has_plan}]
+ */
+function ntf_admin_search_users($q, $limit = 12) {
+    $q = trim((string) $q);
+    if ($q === '') return array();
+    $limit = max(1, min(30, (int) $limit));
+
+    // LIKE با escape: % و _ و بک‌اسلش ورودی نباید وحشی شوند.
+    // chr(92) می‌نویسیم تا لایه‌های escape PHP و SQL قاطی نشوند.
+    $bs   = chr(92);
+    $safe = str_replace(array($bs, '%', '_'), array($bs . $bs, $bs . '%', $bs . '_'), $q);
+    $like = '%' . $safe . '%';
+
+    $sql = 'SELECT u.id, u.username, u.first_name, u.last_name,'
+         . ' EXISTS(SELECT 1 FROM joma_plans p WHERE p.user_id = u.id) AS has_plan'
+         . ' FROM joma_users u'
+         . " WHERE u.username LIKE ? ESCAPE '" . $bs . $bs . "'"
+         . " OR CONCAT(COALESCE(u.first_name,''), ' ', COALESCE(u.last_name,''))"
+         . " LIKE ? ESCAPE '" . $bs . $bs . "'"
+         . ' ORDER BY u.id ASC LIMIT ' . $limit;
+
+    try {
+        $rows = joma_query($sql, 'ss', array($like, $like));
+    } catch (Throwable $e) {
+        return array();
+    }
+
+    $out = array();
+    foreach ((array) $rows as $r) {
+        $name = trim((string) $r['first_name'] . ' ' . (string) $r['last_name']);
+        $out[] = array(
+            'id'       => (int) $r['id'],
+            'name'     => $name !== '' ? $name : (string) $r['username'],
+            'username' => (string) $r['username'],
+            'has_plan' => !empty($r['has_plan']),
+        );
+    }
+    return $out;
 }
 
 /**

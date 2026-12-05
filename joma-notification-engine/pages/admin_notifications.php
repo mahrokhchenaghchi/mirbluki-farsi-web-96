@@ -56,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title    = isset($_POST['title']) ? trim((string) $_POST['title']) : '';
         $body     = isset($_POST['body']) ? trim((string) $_POST['body']) : '';
         $target   = isset($_POST['target']) ? (string) $_POST['target'] : 'me';
+        $targetUid = isset($_POST['target_user_id']) ? (int) $_POST['target_user_id'] : 0;
 
         if (!ntf_kind_from_panel($kind)) {
             $err = 'این نوع اعلان از پنل قابل ارسال نیست.';
@@ -65,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $err = 'متن شامل کلمهٔ حساس است. طبق سیاست حریم خصوصی، متن بیرونی باید بی‌طرف باشد.';
         } else {
             // تعیین مخاطب — بدون شمارش کامل، کمپین ساخته نمی‌شود
-            $ids = ntf_admin_resolve_target($target);
+            $ids = ntf_admin_resolve_target($target, array('user_id' => $targetUid));
             if (empty($ids)) {
                 $err = 'مخاطبی پیدا نشد.';
             } else {
@@ -78,9 +79,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ), (int) $u['id']);
 
                 if ($res['ok']) {
-                    $ok = 'کمپین ساخته شد: ' . (int) $res['created'] . ' اعلان'
-                        . ($res['skipped'] > 0 ? ' · ' . (int) $res['skipped'] . ' مورد طبق سیاست رد شد' : '')
-                        . ($res['deferred'] > 0 ? ' · ' . (int) $res['deferred'] . ' مورد به ساعت مجاز موکول شد' : '');
+                    // پیام موفقیت باید بگوید «رسید» یا «در صف است»، نه فقط عدد.
+                    $parts = array();
+                    if ((int) $res['created'] > 0) {
+                        $parts[] = (int) $res['created'] . ' اعلان همین حالا در مرکز اعلان گیرنده قرار گرفت';
+                    }
+                    if ((int) $res['deferred'] > 0) {
+                        $parts[] = (int) $res['deferred'] . ' مورد ساخته شد ولی چون الان ساعت سکوت است، '
+                                 . 'ساعت ۸ صبح در مرکز اعلان نمایش داده می‌شود';
+                    }
+                    if ((int) $res['skipped'] > 0) {
+                        $parts[] = (int) $res['skipped'] . ' مورد طبق سیاست رد شد';
+                    }
+                    if (empty($parts)) {
+                        $parts[] = 'ارسال ثبت شد';
+                    }
+                    $ok = 'انجام شد — ' . implode(' · ', $parts) . '.';
                 } else {
                     $err = $res['error'];
                 }
@@ -129,6 +143,25 @@ $levels = ntf_admin_level_distribution();
 $recent = ntf_admin_recent(30);
 $campaigns = ntf_admin_campaigns(20);
 $crowded = ntf_admin_crowded_users(5);
+
+// جست‌وجوی کاربر برای انتخاب مخاطب (§۱۳.۲ گام ۱)
+$searchQ    = isset($_GET['q']) ? trim((string) $_GET['q']) : '';
+$searchRes  = ($searchQ !== '' && function_exists('ntf_admin_search_users'))
+    ? ntf_admin_search_users($searchQ) : array();
+$pickedUser = isset($_GET['uid']) ? (int) $_GET['uid'] : 0;
+$pickedInfo = null;
+if ($pickedUser > 0) {
+    try {
+        $pu = joma_query_one('SELECT id, username, first_name, last_name FROM joma_users WHERE id = ?', 'i', array($pickedUser));
+        if ($pu) {
+            $pickedInfo = array(
+                'id'       => (int) $pu['id'],
+                'username' => (string) $pu['username'],
+                'name'     => trim((string) $pu['first_name'] . ' ' . (string) $pu['last_name']),
+            );
+        }
+    } catch (Throwable $e) { $pickedInfo = null; }
+}
 
 $panelKinds = array();
 foreach (ntf_kinds() as $k => $def) {
@@ -237,9 +270,49 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
   </section>
 </div>
 
+<!-- ==================== انتخاب کاربر ==================== -->
+<section class="card" style="margin-top:16px">
+  <div class="k">۱) گیرنده را انتخاب کنید</div>
+  <p class="tiny" style="margin-top:4px">
+    نام یا نام کاربری را بنویسید. برای آزمایش، بهتر است اول به خودتان بفرستید.
+  </p>
+
+  <form method="get" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <input type="hidden" name="p" value="admin_notifications">
+    <input class="inp" type="text" name="q" value="<?php echo e($searchQ); ?>"
+           placeholder="مثلاً: javad یا مینا" style="flex:1;min-width:180px">
+    <button class="btn" type="submit">جست‌وجو</button>
+  </form>
+
+  <?php if ($searchQ !== ''): ?>
+    <?php if (empty($searchRes)): ?>
+      <p class="tiny" style="margin-top:10px">کاربری با این نام پیدا نشد.</p>
+    <?php else: ?>
+      <p class="tiny" style="margin-top:10px"><?php echo count($searchRes); ?> کاربر پیدا شد. یکی را انتخاب کنید:</p>
+      <div style="margin-top:8px">
+        <?php foreach ($searchRes as $su): ?>
+          <a class="btn sec sm" style="margin:3px;display:inline-block;text-decoration:none"
+             href="<?php echo e(joma_url('index.php?p=admin_notifications&q=' . urlencode($searchQ) . '&uid=' . (int) $su['id'])); ?>">
+            <?php echo e($su['name']); ?>
+            <span class="tiny" style="opacity:.7">(<?php echo e($su['username']); ?>)</span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  <?php endif; ?>
+
+  <?php if ($pickedInfo): ?>
+    <div style="margin-top:14px;padding:12px;border-radius:10px;background:#e8f7ee;border:1px solid #bfe6cd">
+      <b>گیرنده انتخاب شد:</b>
+      <?php echo e($pickedInfo['name']); ?>
+      <span class="tiny">(<?php echo e($pickedInfo['username']); ?> — شناسهٔ <?php echo (int) $pickedInfo['id']; ?>)</span>
+    </div>
+  <?php endif; ?>
+</section>
+
 <!-- ==================== ارسال از پنل ==================== -->
 <section class="card" style="margin-top:16px">
-  <div class="k">ارسال از پنل</div>
+  <div class="k">۲) پیام را بنویسید و بفرستید</div>
   <p class="tiny" style="margin-top:4px">
     فقط انواع مجاز. هر ارسال در لاگ ثبت می‌شود و از همان مسیر سیاست‌ها می‌گذرد —
     سقف، ساعت سکوت و ترجیحات کاربر نادیده گرفته نمی‌شود.
@@ -248,6 +321,8 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
   <form method="post" style="margin-top:12px">
     <?php echo csrf_field(); ?>
     <input type="hidden" name="action" value="create_campaign">
+
+    <input type="hidden" name="target_user_id" value="<?php echo (int) ($pickedInfo ? $pickedInfo['id'] : 0); ?>">
 
     <div class="grid grid-2">
       <label>
@@ -262,7 +337,12 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
       <label>
         <span class="tiny">مخاطب</span>
         <select class="inp" name="target">
-          <option value="me">فقط خودم (آزمون امن)</option>
+          <?php if ($pickedInfo): ?>
+            <option value="one_user" selected>
+              همان کاربر انتخاب‌شده: <?php echo e($pickedInfo['name']); ?>
+            </option>
+          <?php endif; ?>
+          <option value="me"<?php echo $pickedInfo ? '' : ' selected'; ?>>فقط خودم (آزمون امن)</option>
           <option value="plan_running">کاربران با برنامهٔ در حال اجرا</option>
           <option value="no_plan">کاربران بدون برنامه</option>
           <option value="active_7d">فعال در ۷ روز گذشته</option>
