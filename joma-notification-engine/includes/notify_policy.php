@@ -94,11 +94,17 @@ function ntf_policy_check($cand, $prefs) {
         return $out;
     }
 
-    /* ---- ۵) سقف روزانهٔ دسته ---- */
+    /* ---- ۵) سقف روزانهٔ دسته ----
+       §۵.۳: «DEFER یا اگر اولویت پایین ⇒ SUPPRESS»
+       §۷.۱ سد ۳: «پر شد ⇒ اولویت پایین SUPPRESS، اولویت بالا DEFER»
+       اولویت پایین (<=2) هرگز در صف نمی‌ماند؛ فردا دیگر موضوعیت ندارد. */
     $dayCap = ntf_cap_for($category, 'day');
     if ($dayCap !== null && $dayCap > 0) {
         $usedToday = ntf_count_sent_today($user_id, $category);
         if ($usedToday >= $dayCap) {
+            if ($priority <= 2) {
+                $out['decision'] = 'SUPPRESS'; $out['reason'] = 'cap_day'; return $out;
+            }
             $out['decision'] = 'DEFER';
             $out['reason']   = 'cap_day';
             $out['until']    = ntf_next_day_start();
@@ -122,6 +128,7 @@ function ntf_policy_check($cand, $prefs) {
         if ($last) {
             $mins = ntf_minutes_between($last, ntf_now());
             if ($mins >= 0 && $mins < $gap) {
+                // §۷.۱ سد ۲: فاصلهٔ کم ⇒ همیشه DEFER (نه SUPPRESS)
                 $out['decision'] = 'DEFER';
                 $out['reason']   = 'min_gap';
                 $out['until']    = date('Y-m-d H:i:s', strtotime($last) + ($gap * 60));

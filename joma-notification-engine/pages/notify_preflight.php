@@ -1,6 +1,6 @@
 <?php
 /**
- * JOMA — موتور اعلان · فاز ۰: بررسی پیش‌پرواز (Preflight)
+ * JOMA — موتور اعلان · بررسی پیش‌پرواز (Preflight)
  * =========================================================================
  * این فایل **فقط می‌خواند** و **هیچ چیزی را تغییر نمی‌دهد**.
  * فقط برای مدیر (admin) قابل استفاده است.
@@ -8,7 +8,7 @@
  * پس از اجرا روی هاست، خروجی را ذخیره کنید و فایل را از سرور بردارید
  * (یا با پارامتر ?delete=1 بعد از خواندن پاک کنید).
  *
- * درخواست سند: §۱۹ فاز ۰
+ * درخواست سند: §۱۹
  *   · openssl با منحنی بیضوی (EC) — لازم برای VAPID
  *   · curl — لازم برای ارسال Push
  *   · gmp / bcmath — اختیاری (سرعت)
@@ -21,7 +21,12 @@
  * اجرا:  index.php?p=notify_preflight
  */
 
-require dirname(__FILE__) . '/../../includes/bootstrap.php';
+// این صفحه از داخل router جوما بارگذاری می‌شود و bootstrap قبلاً اجرا شده است.
+// require دوبارهٔ آن باعث «Cannot redeclare joma_div()» می‌شود؛ پس فقط
+// وقتی خودمان لازم داریم (اجرای مستقیم فایل) بارگذاری می‌کنیم.
+if (!function_exists('joma_query_one')) {
+    require dirname(__FILE__) . '/../includes/bootstrap.php';
+}
 require_login();
 $__u = current_user();
 if (!$__u || $__u['role_key'] !== 'admin') {
@@ -145,10 +150,21 @@ if (store_mode() === 'mysql') {
         foreach ($ntf as $t) { if (isset($have[$t])) $made++; }
         nf_row($R, 'ntf_tables', 'جدول‌های موتور اعلان', 'info',
             $made . ' از ' . count($ntf) . ' ساخته شده',
-            $made === 0 ? 'فاز ۰ — هنوز طبیعی است.' : '');
+            $made === 0 ? 'هیچ جدولی ساخته نشده — مرحلهٔ ۳ راهنمای نصب را اجرا کنید.' : '');
 
-        // نسخهٔ سرور
-        $v = @mysqli_get_server_info($mysqli);
+        // نسخهٔ سرور — اگر اتصال mysqli در دسترس نباشد، از query استفاده می‌کنیم
+        $v = '';
+        try {
+            if (isset($mysqli) && $mysqli instanceof mysqli) {
+                $v = @mysqli_get_server_info($mysqli);
+            }
+        } catch (Throwable $e) { $v = ''; }
+        if ($v === '' || $v === null) {
+            try {
+                $vr = joma_query_one('SELECT VERSION() AS v', '', array());
+                if ($vr && isset($vr['v'])) $v = $vr['v'];
+            } catch (Throwable $e) { $v = 'N/A'; }
+        }
         nf_row($R, 'db_ver', 'نسخهٔ پایگاه داده', 'info', (string) $v, '');
 
         // event_type ها
@@ -178,7 +194,7 @@ if (store_mode() === 'mysql') {
             (string) ($noPlan ? (int) $noPlan['c'] : 0), '');
 
         // پیش‌نویس آب: آیا ماژول هست و چه می‌کند
-        $waterFn = dirname(__FILE__) . '/../../functions/water.php';
+        $waterFn = dirname(__FILE__) . '/../functions/water.php';
         nf_row($R, 'water', 'ماژول آب (پیش‌نویس/قطعی)', is_file($waterFn) ? 'ok' : 'info',
             is_file($waterFn) ? 'موجود — جومای آب پیش‌نویس ردیف performance_events نمی‌سازد؛ فقط رکورد موجود را ویرایش می‌کند' : 'موجود نیست',
             '');
@@ -190,7 +206,7 @@ if (store_mode() === 'mysql') {
 /* ---------------------------------------------------------------- */
 /* ۵) دسترسی نوشتن — برای لاگ و قفل                                   */
 /* ---------------------------------------------------------------- */
-$dataDir = dirname(__FILE__) . '/../../data';
+$dataDir = dirname(__FILE__) . '/../data';
 $logDir  = $dataDir . '/logs';
 $w1 = is_dir($dataDir) && is_writable($dataDir);
 $w2 = is_dir($logDir) ? is_writable($logDir) : @mkdir($logDir, 0775, true);
@@ -221,7 +237,7 @@ $sens = array(
     'health.php'             => 'بررسی سلامت (عمومی)',
 );
 foreach ($sens as $f => $desc) {
-    $path = dirname(__FILE__) . '/../../' . $f;
+    $path = dirname(__FILE__) . '/../' . $f;
     nf_row($R, 'sens_' . md5($f), $desc, file_exists($path) ? 'info' : 'ok',
         file_exists($path) ? 'وجود دارد: ' . $f : 'وجود ندارد: ' . $f, '');
 }
@@ -249,7 +265,7 @@ joma_header('بررسی پیش‌پرواز اعلان‌ها', array('simple' =
 .nf-tag{font-size:10px;font-weight:900;padding:2px 7px;border-radius:6px;margin-inline-end:6px}
 </style>
 <section class="card">
-  <div class="k">فاز ۰ — بررسی پیش‌پرواز</div>
+  <div class="k">بررسی پیش‌پرواز اعلان‌ها</div>
   <p class="lede" style="margin-top:6px">این صفحه فقط <b>می‌خواند</b> و هیچ چیزی را تغییر نمی‌دهد. پس از خواندن نتیجه، این فایل را از سرور بردارید.</p>
   <div class="nf-sum" style="margin-top:10px">
     <span class="nf-pill nf-ok">سالم: <?php echo (int) $counts['ok']; ?></span>

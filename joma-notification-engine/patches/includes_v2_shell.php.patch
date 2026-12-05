@@ -1,10 +1,18 @@
---- /tmp/jx/joma-orig/includes/v2_shell.php	2026-12-04 11:08:49.069978683 +0000
-+++ /tmp/jx/joma/includes/v2_shell.php	2026-12-04 11:07:35.437752945 +0000
-@@ -38,6 +38,7 @@
-             'library' => array('کتابخانه', 'i-list'),
-             'learn' => array('آموزش', 'i-grad'),
-             'hammasir' => array('هم‌مسیر', 'i-users'),
-+            'notifications' => array('اعلان‌ها', 'i-bell'),
-             'settings' => array('تنظیمات', 'i-gear'),
+--- a/includes/v2_shell.php
++++ b/includes/v2_shell.php
+@@ -42,6 +42,15 @@
              'rights' => array('حقوق داده', 'i-file'),
          ),
+     );
++    // JOMA-NTF-BEGIN — PATCH-4 (§۱۸.۱)
++    // آیتم «اعلان‌ها» فقط اگر موتور اعلان روی هاست نصب شده باشد.
++    // حذف/غیرفعال‌کردن پوشه ⇒ منو دقیقاً به حالت قبل برمی‌گردد.
++    if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php')) {
++        $groups['more'] = array_slice($groups['more'], 0, 4, true)
++            + array('notifications' => array('اعلان‌ها', 'i-bell'))
++            + array_slice($groups['more'], 4, null, true);
++    }
++    // JOMA-NTF-END
+     $groups['main'] = joma_v2_nav_hide_personal($groups['main']);
+     $groups['more'] = joma_v2_nav_hide_personal($groups['more']);
+     return $groups;

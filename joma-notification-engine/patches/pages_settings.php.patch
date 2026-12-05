@@ -1,12 +1,24 @@
---- /tmp/jx/joma-orig/pages/settings.php	2026-12-04 11:08:49.069978683 +0000
-+++ /tmp/jx/joma/pages/settings.php	2026-12-04 11:07:35.437752945 +0000
-@@ -84,7 +84,8 @@
+--- a/pages/settings.php
++++ b/pages/settings.php
+@@ -84,7 +84,20 @@
    </div>
    <h2 style="margin-top:14px">اعلان‌ها</h2>
    <label class="row" style="gap:8px;font-weight:700;color:var(--ink-2);margin-top:6px"><input type="checkbox" name="notify" style="width:auto" <?php echo !empty($prefs['notifications_enabled']) ? 'checked' : ''; ?>> اعلان‌ها</label>
 -  <p class="tiny">اعلان خودکار فعلاً فعال نیست؛ این گزینه فقط انتخاب تو را نگه می‌دارد.</p>
-+  <p class="tiny">اعلان خودکار فعال شده است. جزئیاتش را در تنظیمات اعلان‌ها می‌بینی — هر دسته را می‌توانی جدا خاموش کنی.</p>
-+  <p style="margin-top:8px"><a class="btn sec sm" href="<?php echo e(joma_url('index.php?p=notify_settings')); ?>">تنظیمات اعلان‌ها</a> <a class="btn ghost sm" href="<?php echo e(joma_url('index.php?p=notifications')); ?>">دیدن اعلان‌ها</a></p>
++  <!-- JOMA-NTF-BEGIN — PATCH-5 (§۱۸.۱) -->
++  <?php
++  $_ntf_box = dirname(__FILE__) . '/../joma-notification-engine/includes/notify_settings_box.php';
++  if (is_file($_ntf_box)) {
++      // موتور نصب است ⇒ متن قدیمی لازم نیست
++      try { require $_ntf_box; }
++      catch (Throwable $_e) { @error_log('[JOMA NTF] settings box: ' . $_e->getMessage()); }
++  } else {
++      // موتور نیست ⇒ متن قبلی دست‌نخورده
++      echo '<p class="tiny">اعلان خودکار فعلاً فعال نیست؛ این گزینه فقط انتخاب تو را نگه می‌دارد.</p>';
++  }
++  unset($_ntf_box, $_e);
++  ?>
++  <!-- JOMA-NTF-END -->
    <p style="margin-top:12px"><button class="btn">ذخیره</button></p>
    <?php if ($ok) echo '<p class="ok">'.e($ok).'</p>'; ?>
    <?php if ($err) echo '<p class="bad">'.e($err).'</p>'; ?>

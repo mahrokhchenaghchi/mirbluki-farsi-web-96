@@ -67,7 +67,6 @@ public_html/
     ├── pages/
     ├── joma-notification-engine/   ← این پوشه این‌جا اضافه می‌شود
     │   ├── includes/
-    │   ├── pages/
     │   ├── api/
     │   ├── config/
     │   └── database/
@@ -89,60 +88,41 @@ public_html/
 
 ---
 
-## مرحلهٔ ۲ — سه تغییر کوچک در فایل‌های موجود (۱۰ دقیقه)
+## مرحلهٔ ۲ — تغییر در فایل‌های موجود جوما (۱۰ دقیقه)
 
-این‌ها تنها تغییراتی هستند که در کد فعلی جوما انجام می‌شود. هر سه، کوچک و مشخص‌اند و در فایل `patches/` به‌صورت متن آماده‌اند.
+فقط **چهار** فایل جوما دست می‌خورند. هر چهار تغییر در پوشهٔ `patches/` به‌صورت «پچ» آماده‌اند و روی نسخهٔ اصلی جوما آزمایش شده‌اند.
 
-### ۲.۱ — `index.php` — دو تغییر
+> **مهم:** تغییرات طوری نوشته شده‌اند که اگر روزی پوشهٔ موتور اعلان را پاک یا غیرفعال کنید، **همه‌چیز دقیقاً به حالت قبل برمی‌گردد** — حتی آیتم «اعلان‌ها» از منو حذف می‌شود. یعنی rollback فقط با تغییر نام یک پوشه ممکن است.
 
-فایل `index.php` را در File Manager باز کنید (**Edit**).
+> **روش دوگانه:** اگر با File Manager راحت‌ترید، بخش‌های ۲.۱ تا ۲.۴ را دستی انجام دهید. اگر از پنل SSH استفاده می‌کنید، بخش ۲.۵ را ببینید.
 
-**تغییر اول:** بعد از خط `'admin_recovery',` این خط‌ها را اضافه کنید:
+### ۲.۱ — `index.php` — یک تغییر
+
+فایل `index.php` را باز کنید (**Edit**). این خط را پیدا کنید:
 
 ```php
-    // JOMA-NTF-BEGIN — مرکز اعلان (فاز ۱)
-    'notifications',
-    'notify_settings',
-    'notify_admin',
-    'notify_preflight',
-    // JOMA-NTF-END
+    'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر
+);
 ```
 
-**تغییر دوم:** پایین‌تر، این خط را پیدا کنید:
+و **بلافاصله بعد از** `);` این را اضافه کنید:
 
 ```php
-$file = dirname(__FILE__) . '/pages/' . $p . '.php';
-```
-
-و **بلافاصله بعد از آن** این را اضافه کنید:
-
-```php
-// JOMA-NTF-BEGIN
-if (!file_exists($file)) {
-    $_joma_ntf_pages = array('notifications', 'notify_settings', 'notify_admin', 'notify_preflight');
-    if (in_array($p, $_joma_ntf_pages, true)) {
-        $_joma_ntf_file = dirname(__FILE__) . '/joma-notification-engine/pages/' . $p . '.php';
-        if (is_file($_joma_ntf_file)) $file = $_joma_ntf_file;
-    }
-    unset($_joma_ntf_pages, $_joma_ntf_file);
+// JOMA-NTF-BEGIN — PATCH-1 (§۱۸.۱)
+if (is_file(dirname(__FILE__) . '/joma-notification-engine/includes/notify_boot.php')) {
+    $allowed[] = 'notifications';        // مرکز اعلان کاربر
+    $allowed[] = 'notify_settings';      // تنظیمات اعلان کاربر
+    $allowed[] = 'admin_notifications';  // پنل مدیر
+    $allowed[] = 'notify_preflight';     // بررسی سلامت نصب
 }
 // JOMA-NTF-END
 ```
 
-نتیجهٔ نهایی باید این‌طور باشد:
-
-```php
-$file = dirname(__FILE__) . '/pages/' . $p . '.php';
-// JOMA-NTF-BEGIN
-if (!file_exists($file)) { ... }
-// JOMA-NTF-END
-if (!file_exists($file)) $p = 'home';
-require dirname(__FILE__) . '/pages/' . $p . '.php';
-```
+> **چرا این‌طور؟** چون مسیرها فقط وقتی مجاز می‌شوند که موتور واقعاً نصب باشد. موقع rollback، router خودش این چهار مسیر را فراموش می‌کند و آدرس‌های اعلان به صفحهٔ اصلی برمی‌گردند.
 
 ### ۲.۲ — `includes/bootstrap.php` — یک تغییر
 
-فایل را باز کنید. **آخرین خط** این است:
+آخرین خط فایل این است:
 
 ```php
 require dirname(__FILE__) . '/layout.php';
@@ -151,7 +131,7 @@ require dirname(__FILE__) . '/layout.php';
 **قبل از** آن، این را اضافه کنید:
 
 ```php
-// JOMA-NTF-BEGIN — موتور اعلان (فاز ۱)
+// JOMA-NTF-BEGIN — PATCH-6 (§۱۸.۱)
 $_joma_ntf = dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php';
 if (is_file($_joma_ntf)) {
     try {
@@ -165,7 +145,7 @@ unset($_joma_ntf, $_joma_ntf_e);
 require dirname(__FILE__) . '/layout.php';
 ```
 
-> **این تک خط، کل موتور را روشن می‌کند.** اگر پوشه نباشد، `is_file()` جواب `false` می‌دهد و هیچ کاری نمی‌شود.
+> **این تک خط، کل موتور را روشن می‌کند.** اگر پوشه نباشد یا خطا بدهد، هیچ‌چیز خراب نمی‌شود و جوما مثل قبل کار می‌کند.
 
 ### ۲.۳ — `pages/settings.php` — یک تغییر
 
@@ -178,29 +158,63 @@ require dirname(__FILE__) . '/layout.php';
 و با این جایگزین کنید:
 
 ```php
-<p class="tiny">اعلان خودکار فعال شده است. جزئیاتش را در تنظیمات اعلان‌ها می‌بینی — هر دسته را می‌توانی جدا خاموش کنی.</p>
-<p style="margin-top:8px"><a class="btn sec sm" href="<?php echo e(joma_url('index.php?p=notify_settings')); ?>">تنظیمات اعلان‌ها</a> <a class="btn ghost sm" href="<?php echo e(joma_url('index.php?p=notifications')); ?>">دیدن اعلان‌ها</a></p>
+<?php
+$_ntf_box = dirname(__FILE__) . '/../joma-notification-engine/includes/notify_settings_box.php';
+if (is_file($_ntf_box)) {
+    try { require $_ntf_box; }
+    catch (Throwable $_e) { @error_log('[JOMA NTF] settings box: ' . $_e->getMessage()); }
+} else {
+    echo '<p class="tiny">اعلان خودکار فعلاً فعال نیست؛ این گزینه فقط انتخاب تو را نگه می‌دارد.</p>';
+}
+unset($_ntf_box, $_e);
+?>
 ```
+
+> **نکته:** متن قبلی حفظ شده و فقط وقتی جایگزین می‌شود که موتور نصب باشد. با rollback، متن قدیمی خودش برمی‌گردد.
 
 ### ۲.۴ — `includes/v2_shell.php` — یک تغییر
 
 این خط را پیدا کنید:
 
 ```php
-'settings' => array('تنظیمات', 'i-gear'),
+    $groups['main'] = joma_v2_nav_hide_personal($groups['main']);
 ```
 
 و **قبل از** آن این را اضافه کنید:
 
 ```php
-'notifications' => array('اعلان‌ها', 'i-bell'),
+// JOMA-NTF-BEGIN — PATCH-4 (§۱۸.۱)
+if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php')) {
+    $groups['more'] = array_slice($groups['more'], 0, 4, true)
+        + array('notifications' => array('اعلان‌ها', 'i-bell'))
+        + array_slice($groups['more'], 4, null, true);
+}
+// JOMA-NTF-END
 ```
 
-> آیکون `i-bell` از قبل در جوما هست، لازم نیست چیزی اضافه کنید.
+> آیکون `i-bell` از قبل در جوما هست، لازم نیست چیزی اضافه کنید. محدودیت `array_slice(..., 4)` فقط **جای** آیتم را تعیین می‌کند تا بعد از «هم‌مسیر» و قبل از «تنظیمات» بنشیند. اگر منوی جوما بعداً عوض شد، این عدد را با شمردن آیتم‌ها تنظیم کنید.
 
 ### ۲.۵ — ذخیره و بررسی
 
 هر چهار فایل را **Save** کنید. بعد در مرورگر جوما را باز کنید و ببینید داشبورد مثل قبل بالا می‌آید. **اگر بالا نیامد، فوراً پشتیبان را برگردانید** (مرحلهٔ ۶).
+
+### ۲.۶ — اگر SSH دارید (اختیاری، سریع‌تر)
+
+```bash
+cd ~/public_html/joma
+cp index.php ~/backup-index.php
+patch -p1 --dry-run < joma-notification-engine/patches/index.php.patch
+```
+
+اگر `checking file index.php` را بدون خطا دیدید، دستور را بدون `--dry-run` تکرار کنید. برای سه فایل دیگر هم به همین شکل:
+
+```bash
+patch -p1 < joma-notification-engine/patches/includes_bootstrap.php.patch
+patch -p1 < joma-notification-engine/patches/includes_v2_shell.php.patch
+patch -p1 < joma-notification-engine/patches/pages_settings.php.patch
+```
+
+> اگر پیام `Hunk #1 FAILED` دیدید، **همان فایل را دستی طبق ۲.۱–۲.۴ تغییر دهید**. یعنی نسخهٔ جوما کمی با این پچ فرق دارد (مثلاً بعد از آپدیت). چیزی خراب نمی‌شود؛ پچ اصلاً اعمال نشده است.
 
 ---
 
@@ -283,7 +297,7 @@ https://دامنه‌ی-شما/joma/index.php?p=notify_preflight
 1. در مرورگر بروید به:
 
 ```
-https://دامنه‌ی-شما/joma/index.php?p=notify_admin
+https://دامنه‌ی-شما/joma/index.php?p=admin_notifications
 ```
 
 2. بخش **«اتصال کرون»** را پیدا کنید.
@@ -351,8 +365,10 @@ curl -s "ADDRESS" >/dev/null 2>&1
 |---|---|
 | دیدن اعلان‌های خودم | `index.php?p=notifications` یا منوی «بیشتر» → «اعلان‌ها» |
 | تنظیم این‌که چه چیزی بیاید | `index.php?p=notify_settings` |
-| دیدن آمار، ارسال از پنل | `index.php?p=notify_admin` (فقط مدیر) |
+| دیدن آمار، ارسال از پنل | `index.php?p=admin_notifications` (فقط مدیر) |
 | بررسی سلامت فنی | `index.php?p=notify_preflight` (فقط مدیر) |
+
+> هر چهار آدرس فقط وقتی کار می‌کنند که پوشهٔ `joma-notification-engine` موجود باشد. اگر آن را rename یا پاک کنید، این آدرس‌ها به صفحهٔ اصلی برمی‌گردند و منو هم دقیقاً مثل قبل می‌شود.
 
 ---
 
@@ -384,7 +400,7 @@ curl -s "ADDRESS" >/dev/null 2>&1
 - [ ] توکن کرون ساخته شد
 - [ ] Cron Job تنظیم شد
 - [ ] آدرس کرون پاسخ `ok:true` داد
-- [ ] یک اعلان آزمایشی از `notify_admin` به «فقط خودم» فرستادم و دیدم
+- [ ] یک اعلان آزمایشی از `admin_notifications` به «فقط خودم» فرستادم و دیدم
 
 ---
 

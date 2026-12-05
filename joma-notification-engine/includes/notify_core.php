@@ -85,9 +85,16 @@ function ntf_emit($kind, $args) {
             if ($c === 'push' || $c === 'sms') { $needsSend = true; break; }
         }
 
-        $now    = ntf_now();
-        $status = $needsSend ? 'QUEUED' : 'SENT';
-        $sentAt = $needsSend ? null : $now;
+        $now = ntf_now();
+
+        // ⚠️ اعلان DEFER‌شده (یا زمان‌بندی‌شده برای آینده) هرگز نباید همین حالا
+        // SENT شود — وگرنه در سقف شمرده می‌شود و پیش از موعد نمایش داده می‌شود.
+        $isFuture = ($scheduled !== null && $scheduled !== ''
+                     && strtotime((string) $scheduled) !== false
+                     && strtotime((string) $scheduled) > time());
+
+        $status = ($needsSend || $isFuture) ? 'QUEUED' : 'SENT';
+        $sentAt = ($needsSend || $isFuture) ? null : $now;
 
         $expires = isset($args['expires_at']) ? $args['expires_at'] : null;
         if (!$expires) {

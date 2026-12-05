@@ -1,19 +1,14 @@
---- /tmp/jx/joma-orig/includes/bootstrap.php	2026-12-04 11:08:49.069978683 +0000
-+++ /tmp/jx/joma/includes/bootstrap.php	2026-12-04 11:07:30.905739093 +0000
-@@ -115,4 +115,17 @@
+--- a/includes/bootstrap.php
++++ b/includes/bootstrap.php
+@@ -115,4 +115,12 @@
  $_joma_roles = dirname(__FILE__) . '/v2_roles.php';
  if (is_file($_joma_roles)) require_once $_joma_roles;
  unset($_joma_roles);
-+// JOMA-NTF-BEGIN — موتور اعلان (فاز ۱)
-+// اگر پوشهٔ joma-notification-engine موجود نباشد، این بلوک کاملاً بی‌اثر است
-+// و هیچ خطایی تولید نمی‌کند (fail-open برای هستهٔ جوما).
++// JOMA-NTF-BEGIN — PATCH-6 (§۱۸.۱)
 +$_joma_ntf = dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php';
 +if (is_file($_joma_ntf)) {
-+    try {
-+        require_once $_joma_ntf;
-+    } catch (Throwable $_joma_ntf_e) {
-+        @error_log('[JOMA NTF] boot failed: ' . $_joma_ntf_e->getMessage());
-+    }
++    try { require_once $_joma_ntf; }
++    catch (Throwable $_joma_ntf_e) { @error_log('[JOMA NTF] boot: ' . $_joma_ntf_e->getMessage()); }
 +}
 +unset($_joma_ntf, $_joma_ntf_e);
 +// JOMA-NTF-END

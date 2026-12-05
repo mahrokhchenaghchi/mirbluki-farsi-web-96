@@ -8,31 +8,38 @@
 
 | # | تحویل | فایل | خطوط |
 |:-:|---|---|---:|
-| ۱ | اسکیمای دیتابیس (۷ جدول) | `database/notify-schema.sql` | ۲۲۰ |
-| ۲ | پیکربندی | `config/notify_config.php` | ۱۴۵ |
-| ۳ | لایهٔ زمان (TZ صریح) | `includes/notify_time.php` | ۱۹۰ |
-| ۴ | کاتالوگ دسته/نوع/متن | `includes/notify_catalog.php` | ۲۹۵ |
-| ۵ | ترجیحات کاربر | `includes/notify_prefs.php` | ۱۶۰ |
-| ۶ | تنزل تطبیقی + S1 | `includes/notify_engagement.php` | ۵۱۰ |
-| ۷ | **سیاست — تنها نقطهٔ تصمیم** | `includes/notify_policy.php` | ۲۹۰ |
-| ۸ | هستهٔ `ntf_emit` | `includes/notify_core.php` | ۳۴۰ |
-| ۹ | بازبینی fail-closed | `includes/notify_recheck.php` | ۲۳۰ |
-| ۱۰ | Worker + صف + قفل | `includes/notify_worker.php` | ۴۴۰ |
-| ۱۱ | چهار سناریو + قواعد | `includes/notify_rules.php` | ۳۹۰ |
-| ۱۲ | نگهداشت + نگهبان | `includes/notify_cleanup.php` | ۱۸۵ |
-| ۱۳ | خواندن و آمار | `includes/notify_query.php` | ۱۷۵ |
-| ۱۴ | توابع مدیر | `includes/notify_admin.php` | ۳۷۰ |
-| ۱۵ | بارگذاری مرکزی | `includes/notify_boot.php` | ۶۰ |
-| ۱۶ | مرکز اعلان کاربر | `pages/notifications.php` | ۲۰۰ |
-| ۱۷ | تنظیمات اعلان کاربر | `pages/notify_settings.php` | ۲۳۰ |
-| ۱۸ | کنسول مدیر | `pages/notify_admin.php` | ۴۰۰ |
-| ۱۹ | پیش‌بررسی فنی | `pages/notify_preflight.php` | ۳۸۰ |
-| ۲۰ | API کاربر | `api/notify_user.php` | ۱۷۰ |
-| ۲۱ | API کرون | `api/notify_cron.php` | ۱۲۰ |
-| ۲۲ | راهنمای نصب فارسی | `README-INSTALL-FA.md` | ۳۲۰ |
-| ۲۳ | پچ‌های چهار فایل موجود | `patches/*.patch` | ۷۵ |
-| ۲۴ | آزمون منطق | `tests/test_policy_logic.py` | ۳۲۰ |
-| ۲۵ | محافظت پوشه | ۴ فایل `.htaccess` | — |
+| ۱ | اسکیمای دیتابیس (۷ جدول) | `database/notify-schema.sql` | ۱۸۸ |
+| ۲ | پیکربندی | `config/notify_config.php` | ۱۳۴ |
+| ۳ | لایهٔ زمان (TZ صریح) | `includes/notify_time.php` | ۱۷۵ |
+| ۴ | کاتالوگ دسته/نوع/متن | `includes/notify_catalog.php` | ۲۶۳ |
+| ۵ | ترجیحات کاربر | `includes/notify_prefs.php` | ۱۵۰ |
+| ۶ | تنزل تطبیقی + S1 | `includes/notify_engagement.php` | ۵۶۰ |
+| ۷ | **سیاست — تنها نقطهٔ تصمیم** | `includes/notify_policy.php` | ۲۷۸ |
+| ۸ | هستهٔ `ntf_emit` | `includes/notify_core.php` | ۲۹۶ |
+| ۹ | بازبینی fail-closed | `includes/notify_recheck.php` | ۱۷۷ |
+| ۱۰ | Worker + صف + قفل | `includes/notify_worker.php` | ۴۴۹ |
+| ۱۱ | چهار سناریو + قواعد | `includes/notify_rules.php` | ۳۷۹ |
+| ۱۲ | نگهداشت + نگهبان | `includes/notify_cleanup.php` | ۱۵۸ |
+| ۱۳ | خواندن و آمار | `includes/notify_query.php` | ۱۹۶ |
+| ۱۴ | توابع مدیر | `includes/notify_admin.php` | ۳۶۷ |
+| ۱۵ | جعبهٔ تنظیمات (در settings.php) | `includes/notify_settings_box.php` | ۳۸ |
+| ۱۶ | بارگذاری مرکزی | `includes/notify_boot.php` | ۶۰ |
+| ۱۷ | مرکز اعلان کاربر | `pages/notifications.php` | ۱۶۲ |
+| ۱۸ | تنظیمات اعلان کاربر | `pages/notify_settings.php` | ۱۹۷ |
+| ۱۹ | کنسول مدیر | `pages/admin_notifications.php` | ۳۵۲ |
+| ۲۰ | پیش‌بررسی فنی | `pages/notify_preflight.php` | ۲۹۱ |
+| ۲۱ | API کاربر | `api/notify_user.php` | ۱۵۹ |
+| ۲۲ | API کرون | `api/notify_cron.php` | ۱۱۰ |
+| ۲۳ | راهنمای نصب فارسی | `README-INSTALL-FA.md` | ۴۱۱ |
+| ۲۴ | گزارش فاز ۱ | `PHASE-1-REPORT-FA.md` | ۲۵۹ |
+| ۲۵ | آزمون منطق سیاست | `tests/test_policy_logic.py` | ۳۲۵ |
+| ۲۶ | پچ‌های چهار فایل موجود | `patches/*.patch` | ۷۶ |
+| ۲۷ | محافظت پوشه | ۴ فایل `.htaccess` | — |
+| ۲۸ | راهنمای اجرای آزمون‌ها | `tests/README-TESTS-FA.md` | — |
+| ۲۹ | هارنس رندر از router واقعی | `tests/harness/router_render.mjs` | — |
+| ۳۰ | هارنس بررسی نحو PHP | `tests/harness/lint.php` | — |
+
+> اعداد، شمارش واقعی خطوط فایل‌های همین مخزن‌اند.
 
 ---
 
@@ -40,12 +47,14 @@
 
 | فایل | تغییر | خطوط |
 |---|---|---:|
-| `index.php` | ۴ کلید در `$allowed` + مسیر جایگزین چهار صفحه | +۲۹ |
-| `includes/bootstrap.php` | یک `require_once` محافظت‌شده با `is_file()` | +۱۳ |
-| `pages/settings.php` | متن قدیمی «فعال نیست» → لینک به تنظیمات اعلان | +۲ |
-| `includes/v2_shell.php` | یک ورودی ناوبری `notifications` با آیکون `i-bell` | +۱ |
+| `index.php` | افزودن شرطی چهار مسیر اعلان به `$allowed` | +۹ |
+| `includes/bootstrap.php` | یک `require_once` محافظت‌شده با `is_file()` و `try/catch` | +۱۱ |
+| `pages/settings.php` | متن قدیمی «فعال نیست» → جعبهٔ تنظیمات، با بازگشت خودکار | +۱۳ |
+| `includes/v2_shell.php` | ورودی ناوبری شرطی «اعلان‌ها» با آیکون `i-bell` | +۶ |
 
-**جمع:** ۴۵ خط افزوده، ۱ خط جایگزین. **هیچ خطی حذف نمی‌شود. هیچ جدول موجودی تغییر نمی‌کند.**
+**جمع:** ۳۹ خط افزوده. **هیچ خطی حذف نمی‌شود. هیچ جدول موجودی تغییر نمی‌کند.**
+
+> **هر چهار تغییر شرطی‌اند.** یعنی اگر پوشهٔ `joma-notification-engine` را rename یا پاک کنید، جوما **دقیقاً** به حالت قبل برمی‌گردد: منو بدون «اعلان‌ها»، آدرس‌های اعلان به صفحهٔ اصلی، و متن قدیمی تنظیمات. این را روی یک کپی واقعی از سایت آزموده‌ام (بخش «آزمون بازگشت» پایین‌تر).
 
 ---
 
@@ -72,7 +81,9 @@ python3 tests/test_policy_logic.py
 
 ### بررسی نحو PHP
 
-همهٔ ۲۰ فایل با tree-sitter بررسی شدند: **۰ خطا**.
+**۱۲۵/۱۲۵ فایل** با PHP واقعی (نسخهٔ ۸.۳.۳۳) و `token_get_all($src, TOKEN_PARSE)` بررسی شدند: **۰ خطا**.
+
+> **چرا این را عوض کردم:** نسخهٔ اول این گزارش می‌گفت tree-sitter «۰ خطا» داده. ولی tree-sitter چکِ نحویِ سطحی است و **پچ شکستهٔ `index.php` را تأیید کرده بود** (یک `);` جاافتاده بود). یعنی موفقیت tree-sitter ثابت نمی‌کند کد اجرا می‌شود. فقط lint واقعی PHP این را می‌گیرد. الان با PHP واقعی تست شده.
 
 ### بررسی امنیتی
 
@@ -85,6 +96,78 @@ python3 tests/test_policy_logic.py
 | دسترسی کاربر | ✅ همهٔ توابع با `user_id` از session؛ هیچ شناسه از ورودی |
 | توکن کرون | ✅ `hash_equals`، نرخ ۲۰ ثانیه، بسته اگر ساخته نشده |
 | نشتی توکن | ✅ فقط طول در لاگ ثبت می‌شود، نه مقدار |
+
+---
+
+## آزمون روی دیتابیس و سایت واقعی
+
+بخش بالا آزمون منطق جدا-از-جома بود. اما منطقِ درست در محیط واقعی هم باید کار کند. پس کل موتور را روی یک **کپی واقعی از سایت جوما** و یک **دیتابیس MariaDB واقعی** نصب و اجرا کردم.
+
+### محیط آزمون
+
+| جزء | نسخه/روش |
+|---|---|
+| PHP | ۸.۳.۳۳ (WASM) |
+| دیتابیس | MariaDB ۱۳.۱ |
+| کد سایت | خروجی واقعی `public/joma (4).zip` |
+| داده | دامپ واقعی: ۲۲ جدول، ۲۱ کاربر، ۲۹ برنامه، ۱۴۳ رخداد |
+
+> چون میزبان آزمون `mysqli` واقعی نداشت، توابع `db()`/`joma_query*`/`joma_exec` را در **کپی آزمون** به یک پل HTTP وصل کردم (فایل‌های `functions/success.php` و `includes/store.php` دست‌نخورده ماندند — طبق محدودیت شما). روی هاست واقعی شما این پل لازم نیست و همان `mysqli` اصلی استفاده می‌شود.
+
+### نتیجه: ۲۸/۲۸ رفتار درست
+
+| آزمون | نتیجه |
+|---|---|
+| سقف روزانه گروه A (`message`, سقف ۵) — ۸ فراخوانی | ۱ ثبت شد، ۷ به صف رفت (`min_gap`) ✅ |
+| سقف روزانه گروه B (`motivation`, سقف ۱) — ۶ فراخوانی | ۱ پذیرفته، **۵ بار `SUPPRESS/cap_day`** ✅ |
+| سهمیهٔ ۱۲/هفته | `ntf_quota_cap=12`, سطح ۰ ✅ |
+| کلید تکراری (`dedupe_key`) | دومّی رد شد ✅ |
+| نوع ناشناخته | `unknown_kind` ✅ |
+| S1 کاربر بدون برنامه → `true` · کاربر با برنامه → `false/state_changed` | ✅ |
+| گارد جدول‌ها: `joma_users`/`joma_ntf_engagement` مسدود، `joma_ntf_items` مجاز | ✅ |
+| گارد URL: `javascript:` / `https://` / `//` رد، `index.php?p=today` قبول | ✅ |
+| تشخیص متن حساس («آزمون افسردگی») | ✅ |
+| `promo` پیش‌فرض خاموش و خاموش می‌ماند | ✅ |
+| خوانده‌نشده → علامت‌زدن → صفر | ✅ |
+| worker: `ok=true, processed=1, sent=1` | ✅ |
+
+### نتیجه: ۱۶/۱۶ صفحه از مسیر واقعی router
+
+این آزمون از `index.php` واقعی رد می‌شود (نه require مستقیم فایل صفحه). با نشست کاربر مدیر:
+
+```
+home                 29,882    notifications        33,591
+dashboard            48,928    notify_settings      37,034
+mood                 55,363    admin_notifications  45,928
+plan                 61,155    notify_preflight     40,899
+library             195,925    settings             36,197
+reports              37,698    journal              33,948
+rights               36,540    jooje                36,619
+periods              33,913    learn                32,769
+```
+
+همه OK، صفر خطا. برای مقایسه: نسخهٔ قبل آزمون صفحه‌ها را **دور از router** require می‌کرد، پس گیت `$allowed` هرگز اجرا نمی‌شد و دو باگ واقعی پنهان مانده بود (بخش بعدی).
+
+### آزمون دسترسی
+
+| کاربر | `admin_notifications` | `notify_preflight` |
+|---|---|---|
+| مدیر (`m.ch`) | ✅ باز شد (۴۵٬۹۲۸ بایت) | ✅ باز شد (۴۰٬۸۹۹ بایت) |
+| عضو عادی | ⛔ «دسترسی» | ⛔ «فقط مدیر» |
+| مهمان | → هدایت به `login` | → هدایت به `login` |
+
+### آزمون بازگشت (rollback)
+
+پوشه را به `joma-notification-engine-OFF` تغییر نام دادم:
+
+| مورد | نتیجه |
+|---|---|
+| داشبورد، تنظیمات، ۱۴ صفحهٔ دیگر | ✅ همه سالم |
+| منوی «اعلان‌ها» | ✅ حذف شد — منو دقیقاً `plan,library,learn,hammasir,settings,rights` |
+| چهار آدرس اعلان | ✅ به صفحهٔ اصلی برگشتند (نه خطا، نه ۴۰۴) |
+| متن قدیمی تنظیمات | ✅ خودش برگشت |
+
+> **نکتهٔ مهم:** این را با router واقعی آزمودم. با تغییر نام پوشه، هیچ فایلی از جوما نیاز به ویرایش دستی ندارد.
 
 ---
 
@@ -103,6 +186,18 @@ python3 tests/test_policy_logic.py
 
 **۴) `ntf_quota_used_live` با ۹ نوع برای ۸ پارامتر**
 `mysqli_stmt_bind_param` با تعداد ناهم‌خوان، استثنا می‌دهد و تابع صفر برمی‌گرداند — یعنی **سقف ۱۲ هرگز اعمال نمی‌شد**. یک اسکریپت شمارش خودکار نوشتم که همهٔ ۴۰+ کوئری را چک کرد.
+
+**۵) `notify_preflight.php` با `require` دوبارهٔ bootstrap کرش می‌کرد**
+صفحه از داخل router بارگذاری می‌شود که bootstrap را قبلاً اجرا کرده. `require` دوباره ⇒ `Cannot redeclare joma_div()`. این فقط در آزمونِ **از مسیر router** پیدا شد؛ آزمون قبلی که صفحه را مستقیم require می‌کرد آن را نشان نمی‌داد. اصلاح: بارگذاری فقط اگر `joma_query_one` وجود نداشته باشد.
+
+**۶) `notify_preflight.php` روی `mysqli_get_server_info()` شکننده بود**
+اگر اتصال از نوع `mysqli` نباشد (یا null باشد)، `TypeError` می‌دهد و **کل صفحهٔ بررسی سلامت می‌افتد** — یعنی ابزاری که برای عیب‌یابی ساخته شده، خودش اولین چیزی است که خراب می‌شود. اصلاح: بررسی `instanceof mysqli` + جایگزین `SELECT VERSION()`.
+
+**۷) پچ PATCH-1/PATCH-4 شرطی نبودند (باگ بازگشت)**
+نسخهٔ اول منو و مسیرها را بی‌قید اضافه می‌کرد. بعد از rollback، آیتم «اعلان‌ها» می‌ماند ولی مقصدش خالی بود. اصلاح: هر دو پچ داخل `is_file(...notify_boot.php)` قرار گرفتند.
+
+**۸) پچ `index.php` در مخزن شکسته بود**
+یک `);` جاافتاده بود، ولی tree-sitter تأییدش کرده بود. با lint واقعی PHP پیدا شد. **درس:** موفقیت ابزار نحوی، اجرای کد را ثابت نمی‌کند.
 
 ---
 
@@ -131,13 +226,15 @@ python3 tests/test_policy_logic.py
 
 ## کارهای باقی‌مانده برای شما (مالک)
 
-| # | کار | زمان | چرا من نتوانستم |
+| # | کار | زمان | وضعیت |
 |:-:|---|---|---|
-| ۱ | **اجرای `notify-schema.sql`** روی دیتابیس واقعی | ۵ دقیقه | محیط من MySQL ندارد. فایل آماده و idempotent است. |
-| ۲ | **اعمال چهار پچ** روی فایل‌های واقعی | ۱۰ دقیقه | فایل‌های `.patch` آماده‌اند؛ راهنمای گام‌به‌گام در `README-INSTALL-FA.md` |
-| ۳ | **ساخت توکن کرون** از `?p=notify_admin` | ۱ دقیقه | نیاز به ورود مدیر روی دیتابیس واقعی |
-| ۴ | **تنظیم Cron Job** در cPanel | ۱۰ دقیقه | نیاز به دسترسی هاست |
-| ۵ | **اجرای `notify_preflight`** و فرستادن نتیجه | ۳ دقیقه | تا ببینم چیزی قرمز نیست |
+| ۱ | **اجرای `notify-schema.sql`** | ۵ دقیقه | ✅ روی MariaDB واقعی آزموده شد: هفت جدول، idempotent |
+| ۲ | **اعمال چهار پچ** | ۱۰ دقیقه | ✅ روی کپی واقعی سایت آزموده شد؛ با `patch -p1` تمیز اعمال می‌شود |
+| ۳ | **ساخت توکن کرون** از `?p=admin_notifications` | ۱ دقیقه | ⬜ نیاز به ورود مدیر روی سایت خودتان |
+| ۴ | **تنظیم Cron Job** در cPanel | ۱۰ دقیقه | ⬜ نیاز به دسترسی هاست شما |
+| ۵ | **اجرای `notify_preflight`** و فرستادن نتیجه | ۳ دقیقه | ⬜ تا ببینم چیزی قرمز نیست |
+
+> سه مورد اول را من روی محیط آزمون انجام دادم و نتیجه‌اش را در بخش «آزمون روی دیتابیس و سایت واقعی» نوشتم. سه مورد آخر فقط روی هاست خودتان ممکن است.
 
 > مراحل کامل، با عکس و توضیح، در `README-INSTALL-FA.md` است. مسیر بازگشت هم همان‌جا هست.
 
