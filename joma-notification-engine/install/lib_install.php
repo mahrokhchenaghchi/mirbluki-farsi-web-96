@@ -1,0 +1,409 @@
+<?php
+/**
+ * JOMA — کتابخانهٔ مشترک نصب موتور اعلان
+ * =========================================================================
+ * این فایل «مغز» نصب است. دو رابط روی آن سوارند:
+ *
+ *   ۱) install.php   → خط فرمان (برای کسانی که SSH دارند)
+ *   ۲) ../setup.php  → صفحهٔ مرورگر با دکمه (برای همه)
+ *
+ * چون هر دو از همین یک فایل استفاده می‌کنند، نتیجه‌شان دقیقاً یکی است.
+ * این مهم است: اگر منطق دو جا تکرار می‌شد، ممکن بود با هم فرق کنند.
+ *
+ * قواعد امنیتی که رعایت می‌شود:
+ *   · هیچ فایلی بیرون از پوشهٔ جوما نوشته نمی‌شود
+ *   · قبل از هر تغییر، نسخهٔ اصلی در _install-backup/ ذخیره می‌شود
+ *   · هر تغییر فقط وقتی انجام می‌شود که «نقطهٔ لنگر» دقیقاً یک بار
+ *     در فایل وجود داشته باشد؛ صفر یا دو بار ⇒ تغییر انجام نمی‌شود
+ *   · پس از تغییر، نحو همهٔ فایل‌ها با PHP واقعی بررسی می‌شود
+ *   · اگر بررسی شکست بخورد، همه‌چیز خودکار برمی‌گردد
+ *   · اجرای دوباره بی‌خطر است (کاری که شده، تکرار نمی‌شود)
+ */
+
+if (!defined('NTF_INSTALL_LIB')) {
+    define('NTF_INSTALL_LIB', true);
+}
+
+define('NTF_MARK', 'JOMA-NTF-BEGIN');
+
+/**
+ * مسیرهای پروژه را از محل همین فایل حساب می‌کند.
+ * این فایل در: <joma>/joma-notification-engine/install/lib_install.php
+ */
+function ntf_paths($rootOverride = null)
+{
+    if ($rootOverride !== null) {
+        $root = rtrim(str_replace('\\', '/', $rootOverride), '/');
+    } else {
+        $root = dirname(dirname(dirname(__FILE__)));
+    }
+    $engine = $root . '/joma-notification-engine';
+    return array(
+        'root'    => $root,
+        'engine'  => $engine,
+        'backup'  => $engine . '/_install-backup',
+        'patches' => $engine . '/patches',
+    );
+}
+
+/** فایل‌هایی که باید در پوشهٔ جوما باشند */
+function ntf_required_joma_files()
+{
+    return array('index.php', 'includes/bootstrap.php', 'includes/v2_shell.php', 'pages/settings.php');
+}
+
+/** فایل‌هایی که باید داخل موتور باشند */
+function ntf_required_engine_files()
+{
+    return array(
+        'includes/notify_boot.php',
+        'includes/notify_core.php',
+        'includes/notify_policy.php',
+        'includes/notify_settings_box.php',
+        'database/notify-schema.sql',
+        'pages/notifications.php',
+        'pages/notify_settings.php',
+        'pages/admin_notifications.php',
+        'pages/notify_preflight.php',
+    );
+}
+
+/** چهار صفحه‌ای که باید به pages/ جوما کپی شوند */
+function ntf_pages_to_copy()
+{
+    return array('notifications.php', 'notify_settings.php', 'admin_notifications.php', 'notify_preflight.php');
+}
+
+/**
+ * جدول تغییرات.
+ *
+ * هر تغییر سه چیز دارد:
+ *   anchor → نقطه‌ای که در فایل فعلی پیدا می‌شود (باید دقیقاً یک بار باشد)
+ *   add    → متن تازه
+ *   pos    → 'before' | 'after' | 'replace'
+ *
+ * متن `add` عیناً همان چیزی است که در پچ‌های patches/ هست.
+ */
+function ntf_edits()
+{
+    return array(
+        array(
+            'file'   => 'index.php',
+            'label'  => 'اجازه‌دادن به چهار آدرس اعلان',
+            'anchor' => "    'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر\n);",
+            'add'    => "\n// JOMA-NTF-BEGIN — PATCH-1 (§۱۸.۱)\n"
+                      . "// چهار مسیر اعلان فقط وقتی مجاز می‌شوند که موتور اعلان روی هاست باشد.\n"
+                      . "// با حذف/غیرفعال‌کردن پوشه، رفتار router دقیقاً مثل قبل (بدون این چهار مسیر) می‌شود.\n"
+                      . "if (is_file(dirname(__FILE__) . '/joma-notification-engine/includes/notify_boot.php')) {\n"
+                      . "    \$allowed[] = 'notifications';        // مرکز اعلان کاربر (§۱۳ / A-00)\n"
+                      . "    \$allowed[] = 'notify_settings';      // تنظیمات اعلان کاربر (دسته‌ها + ساعات سکوت)\n"
+                      . "    \$allowed[] = 'admin_notifications';  // پنل مدیر (§۱۳.۱ / A-01…A-06)\n"
+                      . "    \$allowed[] = 'notify_preflight';     // بررسی سلامت نصب (ابزار مدیر)\n"
+                      . "}\n"
+                      . "// JOMA-NTF-END",
+            'pos'    => 'after',
+        ),
+        array(
+            'file'   => 'includes/bootstrap.php',
+            'label'  => 'روشن‌کردن موتور هنگام بالا آمدن جوما',
+            'anchor' => "require dirname(__FILE__) . '/layout.php';",
+            'add'    => "// JOMA-NTF-BEGIN — PATCH-6 (§۱۸.۱)\n"
+                      . "\$_joma_ntf = dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php';\n"
+                      . "if (is_file(\$_joma_ntf)) {\n"
+                      . "    try { require_once \$_joma_ntf; }\n"
+                      . "    catch (Throwable \$_joma_ntf_e) { @error_log('[JOMA NTF] boot: ' . \$_joma_ntf_e->getMessage()); }\n"
+                      . "}\n"
+                      . "unset(\$_joma_ntf, \$_joma_ntf_e);\n"
+                      . "// JOMA-NTF-END\n",
+            'pos'    => 'before',
+        ),
+        array(
+            'file'   => 'includes/v2_shell.php',
+            'label'  => 'افزودن آیتم «اعلان‌ها» به منو',
+            'anchor' => "    \$groups['main'] = joma_v2_nav_hide_personal(\$groups['main']);",
+            'add'    => "    // JOMA-NTF-BEGIN — PATCH-4 (§۱۸.۱)\n"
+                      . "    // آیتم «اعلان‌ها» فقط اگر موتور اعلان روی هاست نصب شده باشد.\n"
+                      . "    // حذف/غیرفعال‌کردن پوشه ⇒ منو دقیقاً به حالت قبل برمی‌گردد.\n"
+                      . "    if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php')) {\n"
+                      . "        \$groups['more'] = array_slice(\$groups['more'], 0, 4, true)\n"
+                      . "            + array('notifications' => array('اعلان‌ها', 'i-bell'))\n"
+                      . "            + array_slice(\$groups['more'], 4, null, true);\n"
+                      . "    }\n"
+                      . "    // JOMA-NTF-END\n",
+            'pos'    => 'before',
+        ),
+        array(
+            'file'   => 'pages/settings.php',
+            'label'  => 'جای‌گذاری جعبهٔ تنظیمات در صفحهٔ تنظیمات',
+            'anchor' => "  <p class=\"tiny\">اعلان خودکار فعلاً فعال نیست؛ این گزینه فقط انتخاب تو را نگه می‌دارد.</p>",
+            'add'    => "  <!-- JOMA-NTF-BEGIN — PATCH-5 (§۱۸.۱) -->\n"
+                      . "  <?php\n"
+                      . "  \$_ntf_box = dirname(__FILE__) . '/../joma-notification-engine/includes/notify_settings_box.php';\n"
+                      . "  if (is_file(\$_ntf_box)) {\n"
+                      . "      // موتور نصب است ⇒ متن قدیمی لازم نیست\n"
+                      . "      try { require \$_ntf_box; }\n"
+                      . "      catch (Throwable \$_e) { @error_log('[JOMA NTF] settings box: ' . \$_e->getMessage()); }\n"
+                      . "  } else {\n"
+                      . "      // موتور نیست ⇒ متن قبلی دست‌نخورده\n"
+                      . "      echo '<p class=\"tiny\">اعلان خودکار فعلاً فعال نیست؛ این گزینه فقط انتخاب تو را نگه می‌دارد.</p>';\n"
+                      . "  }\n"
+                      . "  unset(\$_ntf_box, \$_e);\n"
+                      . "  ?>\n"
+                      . "  <!-- JOMA-NTF-END -->",
+            'pos'    => 'replace',
+        ),
+    );
+}
+
+// ---------------------------------------------------------------------------
+// گزارش‌گیری: هر تابع آرایه‌ای از ردیف‌ها برمی‌گرداند
+//   array('kind' => 'ok'|'skip'|'warn'|'bad'|'info', 'text' => '...')
+// ---------------------------------------------------------------------------
+
+function ntf_row($kind, $text)
+{
+    return array('kind' => $kind, 'text' => $text);
+}
+
+function ntf_count_bad($rows)
+{
+    $n = 0;
+    foreach ($rows as $r) {
+        if ($r['kind'] === 'bad') $n++;
+    }
+    return $n;
+}
+
+/**
+ * گام ۰ — بررسی این‌که همه‌چیز سر جایش است.
+ */
+function ntf_check_environment($root = null)
+{
+    $p = ntf_paths($root);
+    $rows = array();
+
+    foreach (ntf_required_joma_files() as $f) {
+        if (is_file($p['root'] . '/' . $f)) $rows[] = ntf_row('ok', $f);
+        else $rows[] = ntf_row('bad', $f . ' — پیدا نشد (پوشهٔ جوما درست نیست؟)');
+    }
+
+    if (!is_dir($p['engine'])) {
+        $rows[] = ntf_row('bad', 'پوشهٔ joma-notification-engine پیدا نشد');
+        return $rows;
+    }
+    $rows[] = ntf_row('ok', 'joma-notification-engine');
+
+    foreach (ntf_required_engine_files() as $f) {
+        if (file_exists($p['engine'] . '/' . $f)) $rows[] = ntf_row('ok', 'joma-notification-engine/' . $f);
+        else $rows[] = ntf_row('bad', 'joma-notification-engine/' . $f . ' — نیست (بسته ناقص است)');
+    }
+
+    // اجازهٔ نوشتن
+    foreach (ntf_required_joma_files() as $f) {
+        $path = $p['root'] . '/' . $f;
+        if (is_file($path) && !is_writable($path)) {
+            $rows[] = ntf_row('bad', $f . ' قابل نوشتن نیست — مجوز فایل را روی ۶۴۴ بگذارید');
+        }
+    }
+    if (!is_dir($p['root'] . '/pages') || !is_writable($p['root'] . '/pages')) {
+        $rows[] = ntf_row('bad', 'پوشهٔ pages/ قابل نوشتن نیست — مجوز را روی ۷۵۵ بگذارید');
+    } else {
+        $rows[] = ntf_row('ok', 'پوشهٔ pages/ قابل نوشتن است');
+    }
+
+    return $rows;
+}
+
+/**
+ * گام ۱ و ۲ — انجام تغییرات (یا فقط گزارش در حالت check).
+ *
+ * @return array ردیف‌ها
+ */
+function ntf_install_run($root = null, $dryRun = false)
+{
+    $p = ntf_paths($root);
+    $rows = array();
+
+    // ——— ویرایش چهار فایل موجود
+    foreach (ntf_edits() as $e) {
+        $path = $p['root'] . '/' . $e['file'];
+        $src = @file_get_contents($path);
+        if ($src === false) {
+            $rows[] = ntf_row('bad', $e['file'] . ' — خواندن ممکن نشد');
+            continue;
+        }
+
+        if (strpos($src, NTF_MARK) !== false) {
+            $rows[] = ntf_row('skip', $e['file'] . ' — ' . $e['label'] . ' (قبلاً انجام شده)');
+            continue;
+        }
+
+        $count = substr_count($src, $e['anchor']);
+        if ($count === 0) {
+            $rows[] = ntf_row('bad', $e['file'] . ' — نقطهٔ موردنظر پیدا نشد. نسخهٔ جوما با این بسته نمی‌خواند.');
+            continue;
+        }
+        if ($count > 1) {
+            $rows[] = ntf_row('bad', $e['file'] . ' — نقطهٔ موردنظر ' . $count . ' بار تکرار شده؛ برای امنیت تغییر ندادم.');
+            continue;
+        }
+
+        if ($dryRun) {
+            $rows[] = ntf_row('ok', $e['file'] . ' — آمادهٔ تغییر: ' . $e['label']);
+            continue;
+        }
+
+        $bk = $p['backup'] . '/' . $e['file'];
+        if (!is_dir(dirname($bk)) && !@mkdir(dirname($bk), 0775, true)) {
+            $rows[] = ntf_row('bad', $e['file'] . ' — ساخت پوشهٔ پشتیبان ممکن نشد');
+            continue;
+        }
+        if (!is_file($bk) && !@copy($path, $bk)) {
+            $rows[] = ntf_row('bad', $e['file'] . ' — پشتیبان‌گیری ممکن نشد؛ تغییر انجام نشد');
+            continue;
+        }
+
+        if ($e['pos'] === 'replace') {
+            $out = str_replace($e['anchor'], $e['add'], $src);
+        } elseif ($e['pos'] === 'before') {
+            $out = str_replace($e['anchor'], $e['add'] . $e['anchor'], $src);
+        } else {
+            $out = str_replace($e['anchor'], $e['anchor'] . $e['add'], $src);
+        }
+
+        if ($out === $src || @file_put_contents($path, $out) === false) {
+            $rows[] = ntf_row('bad', $e['file'] . ' — نوشتن ممکن نشد (مجوز فایل؟)');
+            continue;
+        }
+        $rows[] = ntf_row('ok', $e['file'] . ' — ' . $e['label']);
+    }
+
+    // ——— کپی چهار صفحه
+    foreach (ntf_pages_to_copy() as $pg) {
+        $srcPath = $p['engine'] . '/pages/' . $pg;
+        $dstPath = $p['root'] . '/pages/' . $pg;
+
+        if (!is_file($srcPath)) {
+            $rows[] = ntf_row('bad', 'منبع پیدا نشد: joma-notification-engine/pages/' . $pg);
+            continue;
+        }
+        if (is_file($dstPath) && md5_file($srcPath) === md5_file($dstPath)) {
+            $rows[] = ntf_row('skip', 'pages/' . $pg . ' (قبلاً کپی شده)');
+            continue;
+        }
+        if ($dryRun) {
+            $rows[] = ntf_row('ok', 'آمادهٔ کپی: pages/' . $pg);
+            continue;
+        }
+
+        if (is_file($dstPath)) {
+            $bk = $p['backup'] . '/pages/' . $pg;
+            if (!is_dir(dirname($bk))) @mkdir(dirname($bk), 0775, true);
+            @copy($dstPath, $bk);
+        }
+        if (@copy($srcPath, $dstPath)) {
+            $rows[] = ntf_row('ok', 'pages/' . $pg);
+        } else {
+            $rows[] = ntf_row('bad', 'کپی pages/' . $pg . ' نشد (مجوز پوشه؟)');
+        }
+    }
+
+    return $rows;
+}
+
+/**
+ * گام ۳ — بررسی نحو. اگر خراب باشد، خودکار برمی‌گرداند.
+ *
+ * @return array array('rows'=>..., 'reverted'=>bool)
+ */
+function ntf_install_verify($root = null)
+{
+    $p = ntf_paths($root);
+    $rows = array();
+    $bad = 0;
+
+    $files = ntf_required_joma_files();
+    foreach (ntf_pages_to_copy() as $pg) $files[] = 'pages/' . $pg;
+
+    foreach ($files as $f) {
+        $path = $p['root'] . '/' . $f;
+        if (!is_file($path)) {
+            $rows[] = ntf_row('bad', $f . ' — وجود ندارد');
+            $bad++;
+            continue;
+        }
+        try {
+            token_get_all(file_get_contents($path), TOKEN_PARSE);
+            $rows[] = ntf_row('ok', $f);
+        } catch (ParseError $ex) {
+            $rows[] = ntf_row('bad', $f . ' — ' . $ex->getMessage() . ' (خط ' . $ex->getLine() . ')');
+            $bad++;
+        }
+    }
+
+    if ($bad === 0) {
+        return array('rows' => $rows, 'reverted' => false);
+    }
+
+    // برگرداندن خودکار
+    $restored = ntf_install_undo($root, true);
+    $rows[] = ntf_row('warn', 'به‌خاطر خرابی، همه‌چیز خودکار برگردانده شد (' . count($restored) . ' فایل).');
+    foreach ($restored as $r) {
+        $rows[] = ntf_row('info', 'برگشت: ' . $r);
+    }
+    return array('rows' => $rows, 'reverted' => true);
+}
+
+/**
+ * بازگرداندن فایل‌های اصلی از پشتیبان.
+ *
+ * @return array فهرست مسیرهای برگردانده‌شده
+ */
+function ntf_install_undo($root = null, $quiet = false)
+{
+    $p = ntf_paths($root);
+    $restored = array();
+
+    if (!is_dir($p['backup'])) {
+        return $restored;
+    }
+
+    $it = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($p['backup'], FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($it as $f) {
+        if (!$f->isFile()) continue;
+        $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($p['backup']) + 1));
+        $dest = $p['root'] . '/' . $rel;
+        if (!is_dir(dirname($dest))) @mkdir(dirname($dest), 0775, true);
+        if (@copy($f->getPathname(), $dest)) {
+            $restored[] = $rel;
+        }
+    }
+    return $restored;
+}
+
+/**
+ * وضعیت کلی: آیا نصب انجام شده است؟
+ */
+function ntf_install_status($root = null)
+{
+    $p = ntf_paths($root);
+    $done = 0;
+    foreach (ntf_edits() as $e) {
+        $path = $p['root'] . '/' . $e['file'];
+        if (is_file($path) && strpos(file_get_contents($path), NTF_MARK) !== false) $done++;
+    }
+    $pages = 0;
+    foreach (ntf_pages_to_copy() as $pg) {
+        if (is_file($p['root'] . '/pages/' . $pg)) $pages++;
+    }
+    return array(
+        'edits_done'    => $done,
+        'edits_total'   => count(ntf_edits()),
+        'pages_done'    => $pages,
+        'pages_total'   => count(ntf_pages_to_copy()),
+        'complete'      => ($done === count(ntf_edits()) && $pages === count(ntf_pages_to_copy())),
+        'has_backup'    => is_dir($p['backup']),
+    );
+}
