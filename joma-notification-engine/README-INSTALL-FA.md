@@ -65,11 +65,16 @@ public_html/
     ├── index.php
     ├── includes/
     ├── pages/
+    │   ├── notifications.php          ← از موتور کپی می‌شود (مرحلهٔ ۱.۳)
+    │   ├── notify_settings.php        ← از موتور کپی می‌شود
+    │   ├── admin_notifications.php    ← از موتور کپی می‌شود
+    │   └── notify_preflight.php       ← از موتور کپی می‌شود
     ├── joma-notification-engine/   ← این پوشه این‌جا اضافه می‌شود
     │   ├── includes/
     │   ├── api/
     │   ├── config/
-    │   └── database/
+    │   ├── database/
+    │   └── pages/                  ← منبعِ چهار فایل بالا
     └── ...
 ```
 
@@ -81,10 +86,27 @@ public_html/
 2. دکمهٔ **Upload** را بزنید.
 3. فایل `joma-notification-engine.zip` را انتخاب و آپلود کنید.
 4. بعد از آپلود، روی فایل زیپ راست‌کلیک کنید و **Extract** بزنید.
-5. مطمئن شوید پوشهٔ `joma-notification-engine` ساخته شده و **داخلش** فایل‌هایی مثل `includes` و `pages` هست.
+5. مطمئن شوید پوشهٔ `joma-notification-engine` ساخته شده و **داخلش** پوشه‌های `includes`، `api`، `config`، `database` و `pages` هست.
 6. فایل زیپ را پاک کنید.
 
 > ⚠️ اگر بعد از Extract، پوشه‌ای به نام `joma-notification-engine` ندیدید بلکه فایل‌ها مستقیم داخل `joma` پخش شدند، **متوقف شوید** و بگویید.
+
+### ۱.۳ — کپی چهار صفحهٔ اعلان (مهم — جا نیندازید)
+
+جوما صفحه‌ها را از پوشهٔ `pages/` خودش می‌خواند، نه از داخل پوشهٔ موتور. پس چهار فایل باید **کپی** شوند.
+
+1. در File Manager وارد `joma/joma-notification-engine/pages/` شوید.
+2. این چهار فایل را انتخاب کنید:
+   - `notifications.php`
+   - `notify_settings.php`
+   - `admin_notifications.php`
+   - `notify_preflight.php`
+3. **Copy** را بزنید و مقصد را `joma/pages/` بدهید.
+4. وارد `joma/pages/` شوید و مطمئن شوید هر چهار فایل آن‌جا هستند.
+
+> ✅ **چرا کپی و نه انتقال؟** فایل‌های اصلی داخل `joma-notification-engine/pages/` می‌مانند تا اگر روزی خواستید همه‌چیز را برگردانید، یک نسخهٔ دست‌نخورده داشته باشید.
+>
+> ⚠️ اگر این چهار فایل را کپی نکنید، آدرس‌های اعلان به صفحهٔ اصلی برمی‌گردند. هیچ خطایی نمی‌بینید — فقط صفحه باز نمی‌شود. **همین‌جاست که بیشتر آدم‌ها گیر می‌کنند.**
 
 ---
 
