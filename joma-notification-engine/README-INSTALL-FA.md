@@ -415,6 +415,7 @@ curl -s "ADDRESS" >/dev/null 2>&1
 - [ ] پشتیبان دیتابیس گرفته شد
 - [ ] پشتیبان فایل‌ها گرفته شد
 - [ ] پوشهٔ `joma-notification-engine` در جای درست آپلود شد
+- [ ] چهار صفحه (`notifications`, `notify_settings`, `admin_notifications`, `notify_preflight`) به `pages/` کپی شدند
 - [ ] چهار فایل مرحلهٔ ۲ ویرایش شدند
 - [ ] جوما بالا می‌آید
 - [ ] هفت جدول `joma_ntf_*` ساخته شدند
