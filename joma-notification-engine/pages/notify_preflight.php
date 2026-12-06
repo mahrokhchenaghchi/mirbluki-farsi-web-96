@@ -240,6 +240,61 @@ nf_row($R, 'https', 'HTTPS', $https ? 'ok' : 'warn',
     $https ? '' : 'Web Push فقط روی HTTPS کار می‌کند.');
 
 /* ---------------------------------------------------------------- */
+/* ۶.۵) اعلان بیرونی (Web Push) — فاز ۲                              */
+/* ---------------------------------------------------------------- */
+if (function_exists('ntf_push_ready')) {
+    $pushReady = ntf_push_ready();
+    $vapid = function_exists('ntf_vapid') ? ntf_vapid() : false;
+
+    nf_row($R, 'push_ready', 'کلید اعلان بیرونی',
+        $pushReady ? 'ok' : 'warn',
+        $pushReady ? 'آماده' : 'تنظیم نشده',
+        $pushReady ? '' : 'یک بار index.php?p=setup_push را باز کنید و دکمه را بزنید.');
+
+    if ($pushReady && $vapid !== false) {
+        // فقط طول و اثر انگشت کوتاه — کلید هرگز چاپ نمی‌شود
+        nf_row($R, 'push_pub', 'کلید عمومی VAPID', 'info',
+            'طول ' . strlen($vapid['public']) . ' کاراکتر · ' . substr(hash('sha256', $vapid['public']), 0, 8),
+            'این کلید به مرورگر فرستاده می‌شود؛ محرمانه نیست.');
+    }
+
+    // Service Worker در ریشه؟
+    $sw = NTF_JOMA_ROOT . '/ntf-sw.js';
+    $swJs = NTF_JOMA_ROOT . '/ntf-push.js';
+    nf_row($R, 'sw', 'Service Worker در ریشهٔ جوما',
+        is_file($sw) ? 'ok' : 'fail',
+        is_file($sw) ? 'موجود' : 'نیست',
+        is_file($sw) ? '' : 'این فایل باید در ریشهٔ جوما باشد، نه داخل پوشهٔ موتور — وگرنه اعلان فقط در یک پوشه کار می‌کند.');
+    nf_row($R, 'swjs', 'کلاینت Push', is_file($swJs) ? 'ok' : 'fail',
+        is_file($swJs) ? 'موجود' : 'نیست', '');
+
+    // دستگاه‌های ثبت‌شده
+    if (function_exists('joma_query_one')) {
+        try {
+            $r1 = joma_query_one("SELECT COUNT(*) AS c FROM joma_ntf_subscriptions WHERE status='ACTIVE'", '', array());
+            $r2 = joma_query_one("SELECT COUNT(*) AS c FROM joma_ntf_subscriptions WHERE status='REVOKED'", '', array());
+            $act = $r1 ? (int) $r1['c'] : 0;
+            $rev = $r2 ? (int) $r2['c'] : 0;
+            nf_row($R, 'subs', 'دستگاه‌های دارای اعلان', $act > 0 ? 'ok' : 'info',
+                $act . ' فعال · ' . $rev . ' منقضی',
+                $act > 0 ? '' : 'هنوز هیچ کاربری اعلان را روشن نکرده است.');
+        } catch (Throwable $e) {}
+
+        // نتیجهٔ ارسال‌های بیرونی
+        try {
+            $d = joma_query_one(
+                "SELECT SUM(result='OK') AS ok, SUM(result='FAILED') AS failed, SUM(result='GONE') AS gone
+                   FROM joma_ntf_deliveries WHERE channel='push'", '', array());
+            if ($d) {
+                nf_row($R, 'push_log', 'نتیجهٔ ارسال‌های بیرونی', 'info',
+                    'موفق ' . (int) $d['ok'] . ' · ناموفق ' . (int) $d['failed'] . ' · منقضی ' . (int) $d['gone'],
+                    'ناموفق یعنی سرویس Push جواب نداد؛ پیام در مرکز اعلان هست.');
+            }
+        } catch (Throwable $e) {}
+    }
+}
+
+/* ---------------------------------------------------------------- */
 /* ۷) فایل‌های حساس — وضعیت فعلی                                      */
 /* ---------------------------------------------------------------- */
 $sens = array(

@@ -241,7 +241,29 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
       <div class="row"><span>در صف</span><b><?php echo (int) $stats['queued']; ?></b></div>
       <div class="row"><span>خوانده‌نشده (کل)</span><b><?php echo (int) $stats['unread_total']; ?></b></div>
       <div class="row"><span>نرخ بی‌توجهی ۳۰ روز</span><b><?php echo (int) $stats['ignore_rate']; ?>%</b></div>
+      <div class="row"><span>دستگاه‌های دارای اعلان</span><b><?php echo (int) $stats['push_devices']; ?></b></div>
+      <div class="row"><span>کاربران دارای اعلان</span><b><?php echo (int) $stats['push_users']; ?></b></div>
+      <div class="row"><span>ارسال بیرونی موفق امروز</span><b><?php echo (int) $stats['push_ok_today']; ?></b></div>
+      <?php if ((int) $stats['push_fail_today'] > 0) { ?>
+        <div class="row"><span>ارسال بیرونی ناموفق امروز</span><b><?php echo (int) $stats['push_fail_today']; ?></b></div>
+      <?php } ?>
+      <?php if ((int) $stats['push_gone_today'] > 0) { ?>
+        <div class="row"><span>دستگاه‌های منقضی امروز</span><b><?php echo (int) $stats['push_gone_today']; ?></b></div>
+      <?php } ?>
     </div>
+
+    <?php if (empty($stats['push_ready'])) { ?>
+      <p class="tiny" style="margin-top:10px;line-height:2">
+        اعلان بیرونی هنوز تنظیم نشده است. یک بار
+        <a href="<?php echo e(joma_url('index.php?p=setup_push')); ?>">صفحهٔ ساخت کلید اعلان</a>
+        را باز کن و دکمه را بزن.
+      </p>
+    <?php } elseif ((int) $stats['push_devices'] === 0) { ?>
+      <p class="tiny" style="margin-top:10px;line-height:2">
+        کلید اعلان آماده است، ولی هنوز هیچ کاربری اعلان را روشن نکرده.
+        کاربران از <b>تنظیمات اعلان‌ها</b> می‌توانند روشنش کنند.
+      </p>
+    <?php } ?>
 
     <form method="post" style="margin-top:12px">
       <?php echo csrf_field(); ?>

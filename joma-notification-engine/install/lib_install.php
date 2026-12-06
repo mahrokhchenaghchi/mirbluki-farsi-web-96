@@ -332,6 +332,41 @@ function ntf_install_run($root = null, $dryRun = false)
         }
     }
 
+    // ——— کپی دارایی‌های ریشه (Service Worker و کلاینت Push)
+    /*
+     * این‌ها باید در ریشهٔ جوما باشند، نه در pages/:
+     * Service Worker فقط محدودهٔ پوشهٔ خودش را می‌پوشاند. اگر داخل پوشهٔ
+     * موتور باشد، اعلان فقط روی همان پوشه کار می‌کند و روی بقیهٔ صفحه‌ها نه.
+     */
+    foreach (ntf_root_assets() as $relSrc => $dstName) {
+        $srcPath = $p['engine'] . '/' . $relSrc;
+        $dstPath = $p['root'] . '/' . $dstName;
+
+        if (!is_file($srcPath)) {
+            $rows[] = ntf_row('bad', 'منبع پیدا نشد: ' . $relSrc);
+            continue;
+        }
+        if (is_file($dstPath) && md5_file($srcPath) === md5_file($dstPath)) {
+            $rows[] = ntf_row('skip', $dstName . ' (قبلاً کپی شده)');
+            continue;
+        }
+        if ($dryRun) {
+            $rows[] = ntf_row('ok', 'آمادهٔ کپی: ' . $dstName);
+            continue;
+        }
+
+        if (is_file($dstPath)) {
+            $bk = $p['backup'] . '/root/' . $dstName;
+            if (!is_dir(dirname($bk))) @mkdir(dirname($bk), 0775, true);
+            @copy($dstPath, $bk);
+        }
+        if (@copy($srcPath, $dstPath)) {
+            $rows[] = ntf_row('ok', $dstName);
+        } else {
+            $rows[] = ntf_row('bad', 'کپی ' . $dstName . ' نشد (مجوز پوشه؟)');
+        }
+    }
+
     return $rows;
 }
 

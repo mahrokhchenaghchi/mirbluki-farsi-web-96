@@ -254,6 +254,9 @@ function ntf_admin_stats() {
     $s = array(
         'sent_today' => 0, 'cancelled_today' => 0, 'queued' => 0,
         'unread_total' => 0, 'ignore_rate' => 0,
+        // فاز ۲ — وضعیت اعلان بیرونی
+        'push_ready' => false, 'push_devices' => 0, 'push_users' => 0,
+        'push_ok_today' => 0, 'push_fail_today' => 0, 'push_gone_today' => 0,
     );
     if (store_mode() !== 'mysql') return $s;
 
@@ -276,6 +279,35 @@ function ntf_admin_stats() {
     try {
         $r = joma_query_one("SELECT COUNT(*) AS c FROM joma_ntf_items WHERE status = 'QUEUED'", '', array());
         $s['queued'] = $r ? (int) $r['c'] : 0;
+
+        /* ---- فاز ۲: اعلان بیرونی ---- */
+        $s['push_ready'] = function_exists('ntf_push_ready') ? (bool) ntf_push_ready() : false;
+
+        $r = joma_query_one(
+            "SELECT COUNT(*) AS c FROM joma_ntf_subscriptions WHERE status='ACTIVE'", '', array());
+        $s['push_devices'] = $r ? (int) $r['c'] : 0;
+
+        $r = joma_query_one(
+            "SELECT COUNT(DISTINCT user_id) AS c FROM joma_ntf_subscriptions WHERE status='ACTIVE'", '', array());
+        $s['push_users'] = $r ? (int) $r['c'] : 0;
+
+        $r = joma_query_one(
+            "SELECT COUNT(*) AS c FROM joma_ntf_deliveries
+              WHERE channel='push' AND created_at >= ?", 's', array($today));
+        $s['push_ok_today'] = $r ? (int) $r['c'] : 0;
+
+        $r = joma_query_one(
+            "SELECT
+               SUM(result='OK')     AS ok,
+               SUM(result='FAILED') AS failed,
+               SUM(result='GONE')   AS gone
+             FROM joma_ntf_deliveries
+             WHERE channel='push' AND created_at >= ?", 's', array($today));
+        if ($r) {
+            $s['push_ok_today']   = (int) $r['ok'];
+            $s['push_fail_today'] = (int) $r['failed'];
+            $s['push_gone_today'] = (int) $r['gone'];
+        }
     } catch (Throwable $e) {}
 
     try {

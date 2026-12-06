@@ -15,6 +15,15 @@ chk "چک‌لیست موجود است"                       "[ -f install/CHEC
 chk "SQL موجود است"                           "[ -f database/notify-schema.sql ]"
 chk "۴ پچ موجود است"                          "[ \$(ls patches/*.patch | wc -l) -eq 4 ]"
 chk "۴ صفحه موجود است"                        "[ \$(ls pages/*.php | wc -l) -eq 4 ]"
+chk "Service Worker موجود است"                "[ -f assets/ntf-sw.js ]"
+chk "کلاینت Push موجود است"                    "[ -f assets/ntf-push.js ]"
+chk "هستهٔ Push موجود است"                     "[ -f includes/notify_push.php ]"
+chk "API اشتراک موجود است"                     "[ -f api/notify_subscribe.php ]"
+chk "صفحهٔ ساخت کلید موجود است"                "[ -f setup-push.php ]"
+# فایل کلید واقعی نباید در بسته باشد (نامش در کد طبیعی است، خودِ فایل نه)
+chk "فایل کلید محرمانه در بسته نیست"           "[ ! -f config/notify_secrets.php ]"
+# مقدار واقعی کلید: رشتهٔ base64url حدود ۴۳ کاراکتر بعد از vapid_private
+chk "مقدار کلید VAPID در بسته نیست"       "! grep -rqsF 'vapid_private'  --include=notify_secrets.php . "
 
 echo ""
 [ $F -eq 0 ] && { echo "نتیجه: بسته درست است."; exit 0; } || { echo "نتیجه: $F مشکل — بسته را نسازید."; exit 1; }

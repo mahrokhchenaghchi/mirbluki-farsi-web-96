@@ -113,6 +113,13 @@ if (isset($_POST['action']) && $_POST['action'] === 'generate') {
                  . " *\n"
                  . " * تغییر این کلیدها = باطل‌شدن همهٔ اشتراک‌های Push.\n"
                  . " */\n"
+                 // لایهٔ دوم محافظت: اگر .htaccess نادیده گرفته شود (nginx)
+                 // و کسی فایل را با آدرس مستقیم باز کند، فقط متن خالی می‌بیند.
+                 . "if (!defined('JOMA_NTF_CONFIG_LOADED') && !defined('NTF_SETUP_ROOT')\n"
+                 . "    && PHP_SAPI !== 'cli' && !function_exists('ntf_vapid')) {\n"
+                 . "    http_response_code(404);\n"
+                 . "    exit;\n"
+                 . "}\n"
                  . "return array(\n"
                  . "    'vapid_public'  => " . var_export($kp['public'], true) . ",\n"
                  . "    'vapid_private' => " . var_export($kp['private'], true) . ",\n"

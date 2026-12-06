@@ -745,7 +745,21 @@ function ntf_push_payload_for($item) {
         $title = ntf_clip((string) $item['title'], 60);
     }
 
+    /*
+     * مقصد کلیک.
+     *
+     * پیام‌های hammasir فقط وقتی مسیر دارند که ماژول هم‌مسیر روی سایت
+     * فعال باشد؛ وگرنه router کاربر را بی‌صدا به «خانه» می‌اندازد و
+     * کلیک اعلان بی‌اثر می‌شود. پس:
+     *   · برای پیام شخصی مدیر → مرکز اعلان (همیشه هست، پیام همان‌جا هست)
+     *   · برای بقیه → مسیر کاتالوگ، اگر خالی بود مرکز اعلان
+     */
     $url = (string) $item['url'];
+
+    $isPanelMessage = (isset($item['source_type']) && (string) $item['source_type'] === 'admin');
+    if ($isPanelMessage && ($url === '' || strpos($url, 'p=hammasir') !== false)) {
+        $url = 'index.php?p=notifications';
+    }
     if ($url === '') $url = 'index.php?p=notifications';
 
     return array(
