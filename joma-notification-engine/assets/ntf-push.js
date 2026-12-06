@@ -74,9 +74,11 @@
     }
 
     // iOS/iPadOS: فقط وقتی کار می‌کند که سایت به صفحهٔ اصلی اضافه شده باشد
-    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var standalone = window.navigator.standalone === true ||
+    var nav = (typeof navigator !== 'undefined') ? navigator : (window.navigator || {});
+    var ua = nav.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) ||
+                (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+    var standalone = nav.standalone === true ||
                      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
     state.isIOS = isIOS;
@@ -89,7 +91,7 @@
   /* ---------------------------------------------------------------- */
 
   function registerSW() {
-    if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+    if (!navigator || !('serviceWorker' in navigator)) return Promise.resolve(null);
     return navigator.serviceWorker.register(SW_URL, { scope: CFG.scope || './' })
       .then(function (reg) {
         // اگر SW در انتظار است، فعالش کن
