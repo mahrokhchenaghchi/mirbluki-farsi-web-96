@@ -203,7 +203,17 @@ function ntf_admin_create_campaign($data, $admin_id) {
                 'source_type' => 'admin',
                 'campaign_id' => $campaign_id,
                 'created_by'  => (int) $admin_id,
-                'channels'    => array('inapp'),
+                /*
+                 * ⚠️ این‌جا نقطه‌ای بود که Push هرگز درخواست نمی‌شد.
+                 * inapp همیشه هست (پیام باید در مرکز اعلان بماند).
+                 * push فقط وقتی واقعاً به کاربر می‌رسد که:
+                 *   · کاربر اشتراک فعال داشته باشد،
+                 *   · کلید اصلی push در ترجیحاتش روشن باشد،
+                 *   · ساعت سکوت نباشد.
+                 * سیاست (ntf_policy_check) خودش این‌ها را می‌سنجد و اگر
+                 * نشد، فقط inapp می‌ماند — پیام از دست نمی‌رود.
+                 */
+                'channels'    => array('inapp', 'push'),
             ));
 
             if (!empty($res['accepted'])) {

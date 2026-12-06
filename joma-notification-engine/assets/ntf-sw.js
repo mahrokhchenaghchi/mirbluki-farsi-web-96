@@ -1,0 +1,132 @@
+/**
+ * JOMA — Service Worker موتور اعلان (فاز ۲)
+ * =========================================================================
+ * این فایل در ریشهٔ جوما قرار می‌گیرد:  <joma>/ntf-sw.js
+ *
+ * چرا ریشه و نه پوشهٔ موتور؟
+ *   محدودهٔ Service Worker (scope) تابع محل فایل آن است. اگر داخل
+ *   joma-notification-engine/ باشد، فقط همان پوشه را می‌پوشاند. ما باید
+ *   همهٔ صفحه‌های جوما را بپوشانیم تا اعلان روی هر صفحه‌ای کار کند.
+ *
+ * نکتهٔ iOS: WebKit اجازهٔ اعلان «نامرئی» نمی‌دهد. هر push باید
+ * showNotification بدهد، وگرنه اشتراک باطل می‌شود (§۹.۳).
+ */
+
+'use strict';
+
+/* نسخه را وقتی فایل عوض شد بالا ببرید تا مرورگر SW تازه را بگیرد */
+var NTF_SW_VERSION = '1';
+var NTF_DEFAULT_URL = 'index.php?p=notifications';
+
+/* ------------------------------------------------------------------ */
+/* نصب و فعال‌سازی                                                     */
+/* ------------------------------------------------------------------ */
+
+self.addEventListener('install', function (event) {
+  // SW تازه بدون انتظار فعال شود — اعلان‌ها معطل نمانند
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(self.clients.claim());
+});
+
+/* ------------------------------------------------------------------ */
+/* دریافت Push                                                        */
+/* ------------------------------------------------------------------ */
+
+self.addEventListener('push', function (event) {
+  var data = {};
+
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch (e) {
+      // اگر JSON نبود، متن خام را نشان بده — هرگز بی‌صدا رد نکن
+      data = { title: 'جوما', body: event.data.text() };
+    }
+  }
+
+  var title = data.title || 'جوما';
+  var options = {
+    body: data.body || 'یک اعلان تازه داری',
+    tag: data.tag || 'joma-ntf',
+    // اعلان‌های هم‌موضوع جای هم را می‌گیرند، نه این‌که روی هم تلنبار شوند
+    renotify: true,
+    requireInteraction: false,
+    data: {
+      url: data.url || NTF_DEFAULT_URL,
+      id: data.id || 0
+    }
+  };
+
+  if (data.icon)  options.icon  = data.icon;
+  if (data.badge) options.badge = data.badge;
+
+  // ⚠️ اجباری برای iOS — بدون showNotification اشتراک باطل می‌شود
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+/* ------------------------------------------------------------------ */
+/* کلیک روی اعلان                                                     */
+/* ------------------------------------------------------------------ */
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+
+  var target = (event.notification.data && event.notification.data.url)
+      ? event.notification.data.url
+      : NTF_DEFAULT_URL;
+
+  // مسیر مطلق نسبت به ریشهٔ سایت
+  var url;
+  try {
+    url = new URL(target, self.registration.scope).href;
+  } catch (e) {
+    url = self.registration.scope;
+  }
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(function (list) {
+        // اگر جوما باز است، همان تب را ببر — تب تازه نساز
+        for (var i = 0; i < list.length; i++) {
+          var c = list[i];
+          if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+            if ('navigate' in c) {
+              return c.navigate(url).then(function (cl) {
+                return cl && cl.focus ? cl.focus() : undefined;
+              }).catch(function () { return c.focus(); });
+            }
+            return c.focus();
+          }
+        }
+        // جوما بسته است ⇒ پنجرهٔ تازه
+        if (self.clients.openWindow) return self.clients.openWindow(url);
+      })
+  );
+});
+
+/* ------------------------------------------------------------------ */
+/* اشتراک منقضی‌شده — مرورگر خبر می‌دهد                                */
+/* ------------------------------------------------------------------ */
+
+self.addEventListener('pushsubscriptionchange', function (event) {
+  // مرورگر اشتراک را نو کرده؛ اشتراک تازه باید به سرور برسد.
+  event.waitUntil(
+    self.registration.pushManager.getSubscription().then(function (sub) {
+      if (!sub) return;
+      var s = sub.toJSON();
+      return fetch('joma-notification-engine/api/notify_subscribe.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'subscribe',
+          endpoint: s.endpoint,
+          keys: s.keys
+        })
+      }).catch(function () { /* بی‌صدا — دفعهٔ بعد دوباره تلاش می‌شود */ });
+    })
+  );
+});

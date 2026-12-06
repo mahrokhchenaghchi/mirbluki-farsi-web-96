@@ -80,6 +80,24 @@ function ntf_pages_to_copy()
 }
 
 /**
+ * فایل‌هایی که باید در **ریشهٔ جوما** بنشینند، نه در pages/.
+ *
+ * چرا؟ Service Worker فقط محدودهٔ پوشهٔ خودش و زیرشاخه‌هایش را می‌پوشاند.
+ * اگر ntf-sw.js داخل joma-notification-engine/ باشد، اعلان روی بقیهٔ
+ * صفحه‌های جوما کار نمی‌کند. پس در ریشه می‌نشیند.
+ *
+ * @return array [منبع در موتور => مقصد در ریشهٔ جوما]
+ */
+function ntf_root_assets()
+{
+    return array(
+        'assets/ntf-sw.js'   => 'ntf-sw.js',
+        'assets/ntf-push.js' => 'ntf-push.js',
+        'setup-push.php'     => 'setup-push.php',
+    );
+}
+
+/**
  * جدول تغییرات.
  *
  * هر تغییر سه چیز دارد:
@@ -104,6 +122,7 @@ function ntf_edits()
                       . "    \$allowed[] = 'notify_settings';      // تنظیمات اعلان کاربر (دسته‌ها + ساعات سکوت)\n"
                       . "    \$allowed[] = 'admin_notifications';  // پنل مدیر (§۱۳.۱ / A-01…A-06)\n"
                       . "    \$allowed[] = 'notify_preflight';     // بررسی سلامت نصب (ابزار مدیر)\n"
+                      . "    \$allowed[] = 'setup_push';           // ساخت کلید اعلان بیرونی (فقط مدیر)\n"
                       . "}\n"
                       . "// JOMA-NTF-END",
             'pos'    => 'after',
@@ -442,6 +461,13 @@ function ntf_deploy_pages($throttleSeconds = 300)
                 if ($srcM !== false && $srcM > $last) { $newer = true; break; }
             }
             if (!$newer) {
+                foreach (ntf_root_assets() as $relSrc => $dstName) {
+                    $srcM = @filemtime($p['engine'] . '/' . $relSrc);
+                    if ($srcM !== false && $srcM > $last) { $newer = true; break; }
+                    if (!is_file($p['root'] . '/' . $dstName)) { $newer = true; break; }
+                }
+            }
+            if (!$newer) {
                 return $done;
             }
         }
@@ -468,6 +494,29 @@ function ntf_deploy_pages($throttleSeconds = 300)
             $done[] = $pg;
         }
     }
+
+    /*
+     * دارایی‌های ریشه (Service Worker و کلاینت Push).
+     * این‌ها هم مثل صفحه‌ها فقط یک بار کپی می‌شدند و بعد کهنه می‌ماندند.
+     */
+    foreach (ntf_root_assets() as $relSrc => $dstName) {
+        $src = $p['engine'] . '/' . $relSrc;
+        $dst = $p['root'] . '/' . $dstName;
+        if (!is_file($src)) continue;
+
+        $need = !is_file($dst) || (@md5_file($src) !== @md5_file($dst));
+        if (!$need) continue;
+
+        if (is_file($dst)) {
+            $bk = $p['backup'] . '/root/' . $dstName;
+            if (!is_dir(dirname($bk))) @mkdir(dirname($bk), 0775, true);
+            @copy($dst, $bk);
+        }
+        if (@copy($src, $dst)) {
+            $done[] = $dstName;
+        }
+    }
+
     return $done;
 }
 
@@ -486,11 +535,18 @@ function ntf_install_status($root = null)
     foreach (ntf_pages_to_copy() as $pg) {
         if (is_file($p['root'] . '/pages/' . $pg)) $pages++;
     }
+    // اعلان‌های فاز ۲: Service Worker و کلاینت Push باید در ریشه باشند
+    $assets = 0;
+    foreach (ntf_root_assets() as $relSrc => $dstName) {
+        if (is_file($p['root'] . '/' . $dstName)) $assets++;
+    }
     return array(
         'edits_done'    => $done,
         'edits_total'   => count(ntf_edits()),
         'pages_done'    => $pages,
         'pages_total'   => count(ntf_pages_to_copy()),
+        'assets_done'   => $assets,
+        'assets_total'  => count(ntf_root_assets()),
         'complete'      => ($done === count(ntf_edits()) && $pages === count(ntf_pages_to_copy())),
         'has_backup'    => is_dir($p['backup']),
     );

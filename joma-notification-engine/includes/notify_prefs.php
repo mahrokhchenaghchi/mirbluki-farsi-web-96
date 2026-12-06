@@ -148,3 +148,49 @@ function ntf_prefs_category_off($prefs, $category) {
     return !ntf_prefs_allows($prefs, $category, 'inapp')
         && !ntf_prefs_allows($prefs, $category, 'push');
 }
+
+/* ================================================================= */
+/* روشن/خاموش‌کردن کلید اصلی Push (فاز ۲)                             */
+/* ================================================================= */
+
+/**
+ * وقتی کاربر مجوز مرورگر می‌دهد و اشتراک ثبت می‌شود.
+ *
+ * قاعده: اگر کاربر قبلاً دسته‌ای را صریحاً روشن/خاموش کرده، همان می‌ماند.
+ * فقط مقادیر «ارث‌بر» (null) از کلید اصلی پیروی می‌کنند.
+ * دستهٔ promo هرگز خودکار روشن نمی‌شود (§۴.۱).
+ */
+function ntf_push_enable_pref($user_id) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0) return false;
+
+    $cur = ntf_prefs_get($user_id);
+    $patch = array(
+        'master' => array('push' => true),
+        'categories' => array(),
+    );
+
+    foreach (ntf_categories() as $key => $meta) {
+        $isOnByDefault = ($key !== 'promo');
+        $curVal = isset($cur['categories'][$key]['push'])
+            ? $cur['categories'][$key]['push'] : null;
+
+        // انتخاب صریح کاربر دست‌نخورده می‌ماند
+        if ($curVal === true || $curVal === false) continue;
+
+        // ارث‌بر ⇒ حالا مقدار روشن/خاموش صریح می‌گیرد
+        $patch['categories'][$key] = array('push' => $isOnByDefault ? true : false);
+    }
+
+    return ntf_prefs_set($user_id, $patch);
+}
+
+/**
+ * وقتی آخرین دستگاه کاربر لغو می‌شود یا مجوز مرورگر پس گرفته می‌شود.
+ * در-App دست‌نخورده می‌ماند — پیام‌ها همچنان در مرکز اعلان می‌رسند.
+ */
+function ntf_push_disable_pref($user_id) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0) return false;
+    return ntf_prefs_set($user_id, array('master' => array('push' => false)));
+}

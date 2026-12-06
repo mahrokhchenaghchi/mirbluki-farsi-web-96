@@ -167,6 +167,144 @@ joma_header('تنظیمات اعلان‌ها', array(
   </p>
 </form>
 
+<!-- ==================== اعلان روی دستگاه (Web Push) ==================== -->
+<section class="card" style="margin-top:16px" id="ntf-push-card">
+  <div class="k">اعلان روی گوشی و کامپیوتر</div>
+
+  <p class="tiny" style="margin-top:6px;line-height:2">
+    اگر این را روشن کنی، وقتی جوما بسته باشد هم اعلان روی صفحه‌ات می‌آید —
+    به‌شرط این که خودت اجازه بدهی. هر وقت بخواهی خاموشش می‌کنی.
+  </p>
+
+  <!-- حالت ۱: مرورگر پشتیبانی نمی‌کند -->
+  <div id="ntf-push-unsupported" style="display:none">
+    <p class="tiny" style="margin-top:8px">
+      مرورگری که الان استفاده می‌کنی از این قابلیت پشتیبانی نمی‌کند.
+      پیام‌ها همچنان در مرکز اعلان جوما برایت می‌مانند و چیزی از دست نمی‌رود.
+    </p>
+  </div>
+
+  <!-- حالت ۲: آیفون بدون نصب -->
+  <div id="ntf-push-ios" style="display:none">
+    <p class="tiny" style="margin-top:8px;line-height:2">
+      در آیفون، اعلان فقط وقتی کار می‌کند که جوما روی صفحهٔ اصلی نصب شده باشد:
+      <br>دکمهٔ <b>Share</b> (مربع با فلش) ← <b>Add to Home Screen</b> ← بعد جوما را از
+      آیکون صفحهٔ اصلی باز کن و همین‌جا روشنش کن.
+    </p>
+  </div>
+
+  <!-- حالت ۳: قابل استفاده -->
+  <div id="ntf-push-main" style="display:none">
+    <div id="ntf-push-status" class="tiny" style="margin:10px 0;line-height:2"></div>
+
+    <div class="btn-row" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" type="button" id="ntf-push-on">فعال‌کردن اعلان</button>
+      <button class="btn sec sm" type="button" id="ntf-push-off" style="display:none">خاموش‌کردن</button>
+    </div>
+
+    <p class="tiny" id="ntf-push-msg" style="margin-top:10px;line-height:2"></p>
+  </div>
+</section>
+
+<script>
+window.JOMA_NTF_PUSH_CFG = {
+  api: <?php echo json_encode(joma_url('joma-notification-engine/api/notify_subscribe.php'), JSON_UNESCAPED_UNICODE); ?>,
+  sw:  <?php echo json_encode(joma_url('ntf-sw.js'), JSON_UNESCAPED_UNICODE); ?>,
+  scope: <?php echo json_encode(rtrim($GLOBALS['JOMA_BASE'], '/') . '/', JSON_UNESCAPED_UNICODE); ?>,
+  csrf: <?php echo json_encode(csrf_token(), JSON_UNESCAPED_UNICODE); ?>
+};
+</script>
+<script src="<?php echo e(joma_url('ntf-push.js')); ?>" defer></script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function show(el, yes) { if (el) el.style.display = yes ? '' : 'none'; }
+
+  function paint(st) {
+    var card = $('ntf-push-card');
+    if (!card) return;
+
+    if (!st.supported) { show($('ntf-push-unsupported'), true); return; }
+    if (st.iosNeedsInstall) { show($('ntf-push-ios'), true); return; }
+
+    show($('ntf-push-main'), true);
+
+    var on = $('ntf-push-on'), off = $('ntf-push-off'), box = $('ntf-push-status');
+
+    if (st.permission === 'denied') {
+      box.innerHTML = 'مجوز اعلان در مرورگر رد شده است. برای روشن‌کردن، از تنظیمات'
+        + ' مرورگر (قفل کنار آدرس سایت ← اعلان‌ها) اجازه بده، بعد این صفحه را نوسازی کن.'
+        + '<br>پیام‌هایت همچنان در مرکز اعلان جوما می‌مانند.';
+      show(on, false); show(off, false);
+      return;
+    }
+
+    if (st.subscribed) {
+      box.innerHTML = 'اعلان روی این دستگاه <b>روشن</b> است'
+        + (st.serverActive > 1 ? ' — و روی ' + st.serverActive + ' دستگاه دیگر.' : '.')
+        + '<br>یعنی وقتی جوما بسته باشد هم خبردار می‌شوی.';
+      show(on, false); show(off, true);
+    } else {
+      box.innerHTML = 'اعلان روی این دستگاه <b>خاموش</b> است.';
+      show(on, true); show(off, false);
+    }
+
+    if (!st.ready) {
+      box.innerHTML += '<br><span style="opacity:.75">اعلان بیرونی هنوز روی سرور تنظیم نشده؛'
+        + ' به مدیر بگو کلید اعلان را تنظیم کند.</span>';
+      show(on, false);
+    }
+  }
+
+  function msg(t, isErr) {
+    var m = $('ntf-push-msg');
+    if (!m) return;
+    m.textContent = t || '';
+    m.style.color = isErr ? '#b42318' : '#067647';
+  }
+
+  function refresh() {
+    if (!window.JomaPush) return;
+    window.JomaPush.getState().then(paint).catch(function () {});
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    refresh();
+
+    var on = $('ntf-push-on');
+    if (on) on.addEventListener('click', function () {
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = 'در حال فعال‌سازی…';
+      msg('');
+
+      window.JomaPush.enable().then(function (r) {
+        msg('اعلان روشن شد. حالا اگر جوما بسته باشد هم خبردار می‌شوی.');
+        refresh();
+      }).catch(function (e) {
+        msg(e && e.message ? e.message : 'روشن نشد.', true);
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = 'فعال‌کردن اعلان';
+      });
+    });
+
+    var off = $('ntf-push-off');
+    if (off) off.addEventListener('click', function () {
+      if (!window.confirm('اعلان روی این دستگاه خاموش شود؟ پیام‌ها همچنان در مرکز اعلان می‌مانند.')) return;
+      var btn = this;
+      btn.disabled = true;
+      window.JomaPush.disable(false).then(function () {
+        msg('خاموش شد. پیام‌ها همچنان در مرکز اعلان جوما برایت می‌مانند.');
+        refresh();
+      }).catch(function () {
+        msg('خاموش نشد. دوباره تلاش کن.', true);
+      }).then(function () { btn.disabled = false; });
+    });
+  });
+})();
+</script>
+
 <!-- ==================== وضعیت و بازنشانی ==================== -->
 <section class="card" style="margin-top:16px">
   <div class="k">وضعیت</div>

@@ -243,10 +243,20 @@ function ntf_process_item($item) {
 
     if ($wantPush) {
         $pushRes = ntf_channel_push($item);
-        // push نه پیاده‌سازی شده (فاز ۲)، پس OK با صفر اشتراک
-        if ($pushRes['state'] === 'ok')      $delivered = true;
-        elseif ($pushRes['state'] === 'retry') $partial = true;
-        else                                  $partial = true;
+        $pushState = isset($pushRes['state']) ? $pushRes['state'] : 'fail';
+        $pushCount = isset($pushRes['delivered']) ? (int) $pushRes['delivered'] : 0;
+
+        if ($pushState === 'ok') {
+            // delivered=0 یعنی کاربر اشتراک فعالی ندارد — خطا نیست (§۹.۱)
+            $delivered = true;
+        } elseif ($pushState === 'retry') {
+            // خطای موقت سرویس Push — In-App رفته، پس PARTIAL
+            $partial = true;
+        } else {
+            // خطای قطعی (VAPID رد شد، کلید ناخوانا…) — In-App رفته
+            $partial = true;
+            @error_log('[JOMA NTF] push failed item=#' . (int) $item['id']);
+        }
     }
 
     if ($wantSms) {
@@ -333,7 +343,9 @@ function ntf_delivery_log($notification_id, $user_id, $channel, $result, $http =
 
 /**
  * ارسال Push.
- * فاز ۱: هیچ اشتراکی وجود ندارد ⇒ 'ok' با صفر تحویل (رفتار درست).
+ * فاز ۲: پیاده‌سازی کامل در includes/notify_push.php است (ntf_push_send).
+ * اگر آن فایل نباشد یا کلید VAPID تنظیم نشده باشد ⇒ 'ok' با صفر تحویل؛
+ * یعنی «کاربر اعلان بیرونی ندارد»، نه «خطا». In-App در هر حال رفته است.
  *
  * @return array ['state'=>'ok'|'retry'|'fail','delivered'=>int]
  */

@@ -79,6 +79,22 @@ function ntf_recheck($item) {
 
             /* ---- R7 پیام همراه ---- */
             case 'message.companion':
+                /*
+                 * دو منبع دارد:
+                 *   ۱) قاعدهٔ خودکار R7 — با source_id از hammasir_messages.
+                 *      باید بررسی شود که پیام هنوز خوانده نشده. اگر شده،
+                 *      اعلانش بی‌معنی است.
+                 *   ۲) پیام دستی مدیر از پنل — هیچ ردیف پیامی پشتش نیست،
+                 *      پس source_id صفر است. این پیام محتوایش را در همان
+                 *      ردیف اعلان دارد و ممکن نیست «بی‌معنی» شود.
+                 *
+                 * باگ پیشین: حالت دوم هم به بازبینی فرستاده می‌شد، بازبینی
+                 * شکست می‌خورد، و worker هر پیام پنل را برای همیشه DEFER
+                 * می‌کرد — پیام در صف می‌ماند و هرگز نمی‌رفت.
+                 */
+                if ($sid <= 0) {
+                    return array('ok' => true, 'reason' => 'panel_direct', 'retry' => false);
+                }
                 $m = ntf_message_still_unread($user_id, $sid);
                 if ($m === null) return array('ok' => null, 'reason' => 'recheck_error', 'retry' => true);
                 if (!$m) return array('ok' => false, 'reason' => 'state_changed', 'retry' => false);
