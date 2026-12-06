@@ -23,7 +23,12 @@
 if (!defined('NTF_INSTALL_LIB')) {
     define('NTF_INSTALL_LIB', true);
 }
-
+/*
+ * ⚠️ این فایل را فقط با `require_once` صدا بزنید، نه `require`.
+ * دلیل: تابع‌های سطح بالا پیش از اجرای هر خطی کامپایل می‌شوند؛ پس هیچ
+ * گاردی داخل خود فایل نمی‌تواند از «Cannot redeclare» جلوگیری کند.
+ * فراخوان‌ها: setup.php، install/install.php، includes/notify_boot.php
+ */
 define('NTF_MARK', 'JOMA-NTF-BEGIN');
 
 /**
@@ -381,6 +386,89 @@ function ntf_install_undo($root = null, $quiet = false)
         }
     }
     return $restored;
+}
+
+/**
+ * به‌روزرسانی خودکار صفحات — بی‌صدا و امن.
+ * =====================================================================
+ * چرا این تابع وجود دارد:
+ *   جوما صفحه‌ها را از `joma/pages/` می‌خواند، نه از
+ *   `joma/joma-notification-engine/pages/`. پس اگر فقط ZIP را دوباره
+ *   استخراج کنید، نسخهٔ جدید داخل موتور می‌نشیند ولی سایت همچنان
+ *   نسخهٔ قدیمی را نشان می‌دهد. این دقیقاً همان چیزی است که مالک
+ *   گزارش کرد: «فایل‌ها به‌روز شدند ولی رابط عوض نشد».
+ *
+ *   این تابع هنگام بالا آمدن موتور اجرا می‌شود و اگر یکی از چهار صفحه
+ *   قدیمی بود، نسخهٔ تازه را کپی می‌کند. بنابراین «استخراج ZIP» به‌تنهایی
+ *   کافی است و هیچ مرحلهٔ دستی جا نمی‌افتد.
+ *
+ * چرا امن است:
+ *   · فقط چهار فایل مشخص را لمس می‌کند (بیرون از آن‌ها هیچ‌چیز)
+ *   · فقط اگر مقصد قابل نوشتن باشد
+ *   · فقط اگر محتوا واقعاً متفاوت باشد (md5)
+ *   · خطا را می‌بلعد و هیچ‌وقت باعث خطای جوما نمی‌شود
+ *   · نسخهٔ قبلی را در _install-backup/ نگه می‌دارد
+ *
+ * @param int $throttleSeconds فاصلهٔ حداقلی بین تلاش‌ها
+ * @return array فهرست صفحاتی که تازه شدند
+ */
+function ntf_deploy_pages($throttleSeconds = 300)
+{
+    $p = ntf_paths();
+    $done = array();
+
+    if (!is_dir($p['engine'] . '/pages') || !is_dir($p['root'] . '/pages')) {
+        return $done;
+    }
+    if (!is_writable($p['root'] . '/pages')) {
+        return $done;
+    }
+
+    /*
+     * گلوگاه: در هر بار بارگذاری، همهٔ فایل‌ها را md5 نمی‌کنیم.
+     *
+     * استثنا: اگر خودِ موتور تازه‌تر از آخرین بررسی باشد، یعنی کاربر
+     * بستهٔ تازه را استخراج کرده — آن‌وقت بدون معطلی بررسی می‌کنیم.
+     * این همان حالتی است که قبلاً باعث می‌شد رابط سایت کهنه بماند.
+     */
+    $stampFile = $p['engine'] . '/_install-pages.stamp';
+    if (is_file($stampFile)) {
+        $last = (int) @file_get_contents($stampFile);
+        if ($last > 0 && (time() - $last) < (int) $throttleSeconds) {
+            // آیا موتور بعد از آخرین بررسی دست‌کاری شده است؟
+            $newer = false;
+            foreach (ntf_pages_to_copy() as $pg) {
+                $srcM = @filemtime($p['engine'] . '/pages/' . $pg);
+                if ($srcM !== false && $srcM > $last) { $newer = true; break; }
+            }
+            if (!$newer) {
+                return $done;
+            }
+        }
+    }
+    @file_put_contents($stampFile, (string) time());
+
+    foreach (ntf_pages_to_copy() as $pg) {
+        $src = $p['engine'] . '/pages/' . $pg;
+        $dst = $p['root'] . '/pages/' . $pg;
+        if (!is_file($src)) continue;
+
+        $need = true;
+        if (is_file($dst)) {
+            $need = (@md5_file($src) !== @md5_file($dst));
+        }
+        if (!$need) continue;
+
+        if (is_file($dst)) {
+            $bk = $p['backup'] . '/pages/' . $pg;
+            if (!is_dir(dirname($bk))) @mkdir(dirname($bk), 0775, true);
+            @copy($dst, $bk);
+        }
+        if (@copy($src, $dst)) {
+            $done[] = $pg;
+        }
+    }
+    return $done;
 }
 
 /**

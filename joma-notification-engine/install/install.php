@@ -15,7 +15,7 @@
  *     https://دامنه‌ی-شما/joma/joma-notification-engine/setup.php
  */
 
-require dirname(__FILE__) . '/lib_install.php';
+require_once dirname(__FILE__) . '/lib_install.php';
 
 // ---------------------------------------------------------------------------
 // مسیرها و حالت

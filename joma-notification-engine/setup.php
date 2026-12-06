@@ -37,7 +37,7 @@ if (!function_exists('joma_query_one')) {
     require $boot;
 }
 
-require __DIR__ . '/install/lib_install.php';
+require_once __DIR__ . '/install/lib_install.php';
 
 // ---------------------------------------------------------------------------
 // فقط مدیر

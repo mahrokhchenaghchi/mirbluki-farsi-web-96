@@ -24,8 +24,22 @@
 // این صفحه از داخل router جوما بارگذاری می‌شود و bootstrap قبلاً اجرا شده است.
 // require دوبارهٔ آن باعث «Cannot redeclare joma_div()» می‌شود؛ پس فقط
 // وقتی خودمان لازم داریم (اجرای مستقیم فایل) بارگذاری می‌کنیم.
+// ریشهٔ جوما را مستقل از محل این فایل پیدا می‌کنیم.
+// این صفحه ممکن است از joma/pages/ اجرا شود (مسیر تولید) یا از
+// joma/joma-notification-engine/pages/ (اجرای مستقیم برای عیب‌یابی).
+if (!defined('NTF_JOMA_ROOT')) {
+    $__ntf_dir = dirname(__FILE__);
+    $__ntf_root = dirname($__ntf_dir);
+    if (!is_file($__ntf_root . '/index.php')) {
+        // یک پله بالاتر: .../joma-notification-engine/pages/ → .../joma
+        $__ntf_root = dirname($__ntf_root);
+    }
+    define('NTF_JOMA_ROOT', $__ntf_root);
+    unset($__ntf_dir, $__ntf_root);
+}
+
 if (!function_exists('joma_query_one')) {
-    require dirname(__FILE__) . '/../includes/bootstrap.php';
+    require NTF_JOMA_ROOT . '/includes/bootstrap.php';
 }
 require_login();
 $__u = current_user();
@@ -194,7 +208,7 @@ if (store_mode() === 'mysql') {
             (string) ($noPlan ? (int) $noPlan['c'] : 0), '');
 
         // پیش‌نویس آب: آیا ماژول هست و چه می‌کند
-        $waterFn = dirname(__FILE__) . '/../functions/water.php';
+        $waterFn = NTF_JOMA_ROOT . '/functions/water.php';
         nf_row($R, 'water', 'ماژول آب (پیش‌نویس/قطعی)', is_file($waterFn) ? 'ok' : 'info',
             is_file($waterFn) ? 'موجود — جومای آب پیش‌نویس ردیف performance_events نمی‌سازد؛ فقط رکورد موجود را ویرایش می‌کند' : 'موجود نیست',
             '');
@@ -206,7 +220,7 @@ if (store_mode() === 'mysql') {
 /* ---------------------------------------------------------------- */
 /* ۵) دسترسی نوشتن — برای لاگ و قفل                                   */
 /* ---------------------------------------------------------------- */
-$dataDir = dirname(__FILE__) . '/../data';
+$dataDir = NTF_JOMA_ROOT . '/data';
 $logDir  = $dataDir . '/logs';
 $w1 = is_dir($dataDir) && is_writable($dataDir);
 $w2 = is_dir($logDir) ? is_writable($logDir) : @mkdir($logDir, 0775, true);
@@ -237,7 +251,7 @@ $sens = array(
     'health.php'             => 'بررسی سلامت (عمومی)',
 );
 foreach ($sens as $f => $desc) {
-    $path = dirname(__FILE__) . '/../' . $f;
+    $path = NTF_JOMA_ROOT . '/' . $f;
     nf_row($R, 'sens_' . md5($f), $desc, file_exists($path) ? 'info' : 'ok',
         file_exists($path) ? 'وجود دارد: ' . $f : 'وجود ندارد: ' . $f, '');
 }

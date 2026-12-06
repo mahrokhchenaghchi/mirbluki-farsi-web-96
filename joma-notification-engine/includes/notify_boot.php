@@ -57,4 +57,34 @@ if (is_file($__ntf_push)) {
     require_once $__ntf_push;
 }
 
+/* ---------- ۴) به‌روزرسانی خودکار صفحات ---------- */
+/*
+ * چرا این‌جاست:
+ *   جوما صفحه‌ها را از `pages/` خودش می‌خواند، نه از `joma-notification-engine/pages/`.
+ *   بدون این بلوک، هر بار که ZIP تازه را استخراج می‌کنید، نسخهٔ جدید فقط
+ *   داخل موتور می‌نشیند و رابط سایت همان نسخهٔ قبلی می‌ماند.
+ *
+ * این بلوک فقط چهار فایل صفحه را کپی می‌کند، آن هم اگر متفاوت باشند.
+ * هیچ خطایی به بیرون نمی‌دهد و اگر مجوز نبود، بی‌صدا رد می‌شود.
+ */
+if (!function_exists('ntf_deploy_pages')) {
+    $__ntf_engine = dirname($__ntf_dir);   // includes/ → ریشهٔ موتور
+    $__ntf_lib = $__ntf_engine . '/install/lib_install.php';
+    if (is_file($__ntf_lib)) {
+        require_once $__ntf_lib;
+    }
+}
+if (function_exists('ntf_deploy_pages')) {
+    try {
+        $__ntf_deployed = ntf_deploy_pages();
+        if (!empty($__ntf_deployed)) {
+            @error_log('[JOMA NTF] pages refreshed: ' . implode(', ', $__ntf_deployed));
+        }
+    } catch (Throwable $__ntf_deploy_e) {
+        @error_log('[JOMA NTF] page deploy skipped: ' . $__ntf_deploy_e->getMessage());
+    }
+    unset($__ntf_deployed, $__ntf_deploy_e);
+}
+unset($__ntf_lib, $__ntf_engine);
+
 unset($__ntf_dir, $__ntf_cfg, $__ntf_files, $__ntf_f, $__ntf_path, $__ntf_push);
