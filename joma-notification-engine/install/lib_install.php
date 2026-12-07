@@ -659,9 +659,37 @@ function ntf_install_status($root = null)
 {
     $p = ntf_paths($root);
     $done = 0;
+    $missingRoutes = array();
     foreach (ntf_edits() as $e) {
         $path = $p['root'] . '/' . $e['file'];
-        if (is_file($path) && strpos(file_get_contents($path), NTF_MARK) !== false) $done++;
+        if (!is_file($path)) continue;
+
+        $src = file_get_contents($path);
+        if (strpos($src, NTF_MARK) === false) continue;
+
+        /*
+         * ⚠️ باگ سوم — و بدترینش.
+         *
+         * پیش از این، فقط وجود «نشانه» بررسی می‌شد. سایتی که نسخهٔ قبلی را
+         * نصب کرده بود نشانه را داشت، پس وضعیت «۴ از ۴» و «نصب کامل است»
+         * گزارش می‌شد — و دکمهٔ «نصب کن» پنهان می‌شد. نتیجه: مسیر تازه
+         * (setup_push) هرگز اضافه نمی‌شد و کاربر هیچ راهی برای اضافه‌کردنش
+         * نداشت. صفحهٔ نصب می‌گفت «کاری لازم نیست»، در حالی که لازم بود.
+         *
+         * حالا مسیرها هم شمرده می‌شوند: فایلی که نشانه دارد ولی یکی از
+         * مسیرهایش غایب است، «کامل» حساب نمی‌شود.
+         */
+        if (!empty($e['routes'])) {
+            $miss = array();
+            foreach ($e['routes'] as $r) {
+                if (strpos($src, "'" . $r . "'") === false) $miss[] = $r;
+            }
+            if (!empty($miss)) {
+                foreach ($miss as $m) $missingRoutes[] = $e['file'] . ': ' . $m;
+                continue;
+            }
+        }
+        $done++;
     }
     $pages = 0;
     foreach (ntf_pages_to_copy() as $pg) {
@@ -679,7 +707,10 @@ function ntf_install_status($root = null)
         'pages_total'   => count(ntf_pages_to_copy()),
         'assets_done'   => $assets,
         'assets_total'  => count(ntf_root_assets()),
-        'complete'      => ($done === count(ntf_edits()) && $pages === count(ntf_pages_to_copy())),
+        'complete'      => ($done === count(ntf_edits())
+                            && $pages === count(ntf_pages_to_copy())
+                            && empty($missingRoutes)),
+        'routes_missing' => $missingRoutes,
         'has_backup'    => is_dir($p['backup']),
     );
 }

@@ -148,6 +148,19 @@ $kindStyle = array(
 );
 
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
+/**
+ * ارقام لاتین را فارسی می‌کند تا شمارش با بقیهٔ متن یکدست باشد.
+ *
+ * ⚠️ نام باید پیشوند ntf_ داشته باشد: جوما خودش تابعی به نام fa_num() در
+ * includes/jalali.php دارد و تعریف دوباره، خطای مرگبار و صفحهٔ سفید می‌دهد.
+ * این را آزمون واقعی نشان داد، نه بازبینی چشمی.
+ */
+if (!function_exists('ntf_fa_num')) {
+    function ntf_fa_num($n) {
+        return str_replace(array('0','1','2','3','4','5','6','7','8','9'),
+                           array('۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'), (string) $n);
+    }
+}
 ?>
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -199,7 +212,7 @@ function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
           $isDone = ($c[1] === $c[2] && $c[2] > 0);
           echo '<span style="font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid '
              . ($isDone ? '#bfe6cd' : '#e2e7ee') . ';background:' . ($isDone ? '#e8f7ee' : '#f6f7f9') . '">'
-             . h($c[0]) . ': ' . h($c[1] . ' از ' . $c[2]) . '</span>';
+             . h($c[0]) . ': ' . h(ntf_fa_num($c[1]) . ' از ' . ntf_fa_num($c[2])) . '</span>';
       }
       ?>
     </div>
@@ -222,14 +235,27 @@ function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 
   <?php if ($status['complete'] && $action === ''): ?>
   <div class="card">
-    <div class="banner b-ok">نصب قبلاً انجام شده است — کاری لازم نیست.</div>
+    <div class="banner b-ok">نصب کامل است — همهٔ صفحه‌ها و مسیرها سر جایشان هستند.</div>
     <p class="note">اگر می‌خواهید مطمئن شوید همه‌چیز سالم است، «بررسی» را بزنید.</p>
+  </div>
+  <?php endif; ?>
+
+  <?php /* اگر نشانه در فایل هست ولی مسیری غایب است (نسخهٔ قبلی نصب بوده)،
+           این کارت دقیقاً می‌گوید چه چیزی مانده و دکمهٔ نصب پایین‌تر ظاهر می‌شود. */ ?>
+  <?php if (!empty($status['routes_missing']) && $action === ''): ?>
+  <div class="card">
+    <div class="banner b-bad">یک کار مانده: یک مسیر تازه در index.php اضافه نشده.</div>
+    <p class="sub">بدون این مسیر، آدرس‌های اعلان بی‌صدا به صفحهٔ خانه می‌روند. پایین همین صفحه
+    دکمهٔ <b>«۲) نصب کن»</b> را بزنید — فقط همین یک مسیر اضافه می‌شود و بقیهٔ فایل‌ها دست‌نخورده می‌مانند.</p>
+    <?php foreach ($status['routes_missing'] as $mr): ?>
+      <div class="row" style="background:#fff7e6;border-color:#f4dcae"><span class="ic">!</span><span><?php echo h($mr); ?></span></div>
+    <?php endforeach; ?>
   </div>
   <?php endif; ?>
 
   <?php if ($done): ?>
   <div class="card">
-    <h2>سه کار باقی مانده</h2>
+    <h2>نصب انجام شد — این سه کار باقی مانده</h2>
     <div class="step">
       <div class="num ok-num">۱</div>
       <div><b>جدول‌های دیتابیس را بسازید</b><br>
@@ -253,20 +279,28 @@ function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
     <h2>چه کاری انجام دهم؟</h2>
 
     <?php if ($status['complete']): ?>
-      <p class="sub">همه‌چیز نصب است. می‌توانید «بررسی» بزنید یا مستقیم بروید به
-      <a href="../index.php?p=notify_preflight">صفحهٔ پیش‌پرواز</a>.</p>
+      <p class="sub" style="margin-bottom:14px">همه‌چیز نصب است. برای اطمینان، <b>بررسی</b> را بزنید —
+      هیچ چیزی تغییر نمی‌کند و فهرست کامل وضعیت را می‌بینید.</p>
     <?php else: ?>
       <p class="sub" style="margin-bottom:14px">اگر مطمئن نیستید، اول <b>بررسی</b> را بزنید. هیچ چیزی تغییر نمی‌کند.</p>
-      <form method="post" style="margin:0">
-        <input type="hidden" name="ntf_token" value="<?php echo h($token); ?>">
-        <div class="bar">
-          <button class="ghost" type="submit" name="ntf_action" value="check">۱) بررسی کن (بدون تغییر)</button>
-          <button class="primary" type="submit" name="ntf_action" value="install"
-            onclick="return confirm('فایل‌های جوما ویرایش می‌شوند. قبل از تغییر، خودکار پشتیبان گرفته می‌شود. ادامه؟')">
-            ۲) نصب کن
-          </button>
-        </div>
-      </form>
+    <?php endif; ?>
+    <?php /* دکمه‌ها همیشه دیده می‌شوند. پیش از این، وقتی نصب کامل بود این دکمه‌ها
+             پنهان می‌شدند و کاربر هیچ راهی برای «بررسی» نداشت — فقط متن. */ ?>
+    <form method="post" style="margin:0">
+      <input type="hidden" name="ntf_token" value="<?php echo h($token); ?>">
+      <div class="bar">
+        <button class="ghost" type="submit" name="ntf_action" value="check">۱) بررسی کن (بدون تغییر)</button>
+        <?php if (!$status['complete']): ?>
+        <button class="primary" type="submit" name="ntf_action" value="install"
+          onclick="return confirm('فایل‌های جوما ویرایش می‌شوند. قبل از تغییر، خودکار پشتیبان گرفته می‌شود. ادامه؟')">
+          ۲) نصب کن
+        </button>
+        <?php endif; ?>
+      </div>
+    </form>
+    <?php if ($status['complete']): ?>
+      <p class="sub" style="margin-top:12px">یا مستقیم بروید به
+      <a href="../index.php?p=notify_preflight">صفحهٔ پیش‌پرواز</a>.</p>
     <?php endif; ?>
 
     <div class="proto">
