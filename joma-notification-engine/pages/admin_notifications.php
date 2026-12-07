@@ -163,6 +163,24 @@ if ($pickedUser > 0) {
     } catch (Throwable $e) { $pickedInfo = null; }
 }
 
+/*
+ * ⚠️ دلیل وجود این بلوک: مدیر وارد می‌شد، بخش «۲) پیام را بنویسید» را می‌دید،
+ * ولی هیچ گیرنده‌ای انتخاب نشده بود و فرم بی‌اثر به‌نظر می‌رسید («امکان ارسال
+ * پیام نبود»). حالا تا وقتی کسی انتخاب نشده، فهرست کوتاهی از کاربران همان‌جا
+ * هست و با یک کلیک انتخاب می‌شود.
+ */
+$quickUsers = array();
+if (!$pickedInfo) {
+    // ⚠️ جوما تابع joma_query_all ندارد — فقط joma_query / joma_query_one.
+    // نسخهٔ اول این کد joma_query_all را صدا می‌زد و آزمون واقعی خطای
+    // «تابع تعریف نشده» داد. با همان API موجود بازنویسی شد.
+    try {
+        $quickUsers = joma_query(
+            'SELECT id, username, first_name, last_name FROM joma_users ORDER BY id DESC LIMIT 12',
+            '', array());
+    } catch (Throwable $e) { $quickUsers = array(); }
+}
+
 $panelKinds = array();
 foreach (ntf_kinds() as $k => $def) {
     if (!empty($def['from_panel'])) $panelKinds[$k] = $def;
@@ -306,6 +324,22 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
     <button class="btn" type="submit">جست‌وجو</button>
   </form>
 
+  <?php if (!$pickedInfo && !empty($quickUsers)): ?>
+    <p class="tiny" style="margin-top:14px;font-weight:700">یا همین‌جا یکی را انتخاب کنید:</p>
+    <div style="margin-top:8px">
+      <?php foreach (array_slice($quickUsers, 0, 12) as $qu):
+        $qn = trim((string) ($qu['first_name'] ?? '') . ' ' . (string) ($qu['last_name'] ?? ''));
+        if ($qn === '') $qn = (string) ($qu['username'] ?? ('#' . (int) $qu['id']));
+      ?>
+        <a class="btn sec sm" style="margin:3px;display:inline-block;text-decoration:none"
+           href="<?php echo e(joma_url('index.php?p=admin_notifications&uid=' . (int) $qu['id'])); ?>">
+          <?php echo e($qn); ?>
+          <span class="tiny" style="opacity:.7">(<?php echo e((string) ($qu['username'] ?? '')); ?>)</span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+
   <?php if ($searchQ !== ''): ?>
     <?php if (empty($searchRes)): ?>
       <p class="tiny" style="margin-top:10px">کاربری با این نام پیدا نشد.</p>
@@ -339,6 +373,13 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
     فقط انواع مجاز. هر ارسال در لاگ ثبت می‌شود و از همان مسیر سیاست‌ها می‌گذرد —
     سقف، ساعت سکوت و ترجیحات کاربر نادیده گرفته نمی‌شود.
   </p>
+
+  <?php if (!$pickedInfo): ?>
+    <div style="margin-top:10px;padding:12px;border-radius:10px;background:#fff7e6;border:1px solid #f4dcae">
+      <b>اول گیرنده را انتخاب کنید</b> — تا انتخاب نشود، پیام فقط به خودتان می‌رود.
+      از بخش «۱) گیرنده را انتخاب کنید» بالا یکی را بزنید.
+    </div>
+  <?php endif; ?>
 
   <form method="post" style="margin-top:12px">
     <?php echo csrf_field(); ?>

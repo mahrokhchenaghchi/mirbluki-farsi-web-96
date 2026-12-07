@@ -69,6 +69,40 @@ joma_header('اعلان‌ها', array(
 
 <?php joma_v2_pagehead('اعلان‌ها', 'اعلان‌های من', 'هر چه این‌جاست، خودت کنترلش می‌کنی.', ''); ?>
 
+<?php
+/*
+ * پل به کنسول مدیر.
+ *
+ * ⚠️ دلیل وجود این بلوک: مدیر برای «فرستادن پیام آزمایشی» مسیر را پیدا نمی‌کرد.
+ * منو فقط «اعلان‌ها» دارد و آن صفحه، مرکز اعلانِ خودِ کاربر است و به‌درستی هیچ
+ * امکان ارسالی ندارد. کنسول مدیر صفحهٔ جدایی است و از هیچ‌جای سایت لینک نداشت.
+ * این لینک فقط برای کسی رندر می‌شود که واقعاً مجوز مدیریت دارد — کاربر عادی
+ * حتی وجود آن را نمی‌بیند.
+ */
+$__ntfIsAdmin = false;
+try {
+    if (function_exists('has_perm') && has_perm('ADMIN_ACCESS')) $__ntfIsAdmin = true;
+} catch (Throwable $e) {}
+if (!$__ntfIsAdmin && isset($u['role_key']) && $u['role_key'] === 'admin') $__ntfIsAdmin = true;
+?>
+<?php if ($__ntfIsAdmin): ?>
+<section class="card" style="margin-bottom:16px;border-color:#bfe6cd;background:#f4fbf7">
+  <div class="k">تو مدیر هستی</div>
+  <p class="lede" style="margin-top:6px">
+    این صفحه اعلان‌های <b>خودت</b> را نشان می‌دهد. برای فرستادن پیام به یک کاربر،
+    کنسول مدیر را باز کن.
+  </p>
+  <p style="margin-top:10px">
+    <a class="btn" href="<?php echo e(joma_url('index.php?p=admin_notifications')); ?>">
+      باز کردن کنسول مدیر (ارسال پیام)
+    </a>
+  </p>
+  <p class="tiny" style="margin-top:8px">
+    در کنسول: اول کاربر را جست‌وجو کن و انتخاب کن، بعد بخش «۲) پیام را بنویسید و بفرستید».
+  </p>
+</section>
+<?php endif; ?>
+
 <?php if ($ok) echo '<p class="toast ok">' . e($ok) . '</p>'; ?>
 <?php if ($err) echo '<p class="toast bad">' . e($err) . '</p>'; ?>
 
