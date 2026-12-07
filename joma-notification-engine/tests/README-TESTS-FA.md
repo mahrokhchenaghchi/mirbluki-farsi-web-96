@@ -82,7 +82,7 @@ https://دامنه‌ی-شما/joma/index.php?p=notify_preflight
 cp -a joma joma-rbtest
 cd joma-rbtest
 mv joma-notification-engine joma-notification-engine-OFF
-RTEST_UID=16 node tests/harness/router_render.mjs "$(pwd)" notifications,notify_settings,admin_notifications,notify_preflight,dashboard,settings
+RTEST_UID=16 node tests/harness/router_render.mjs "$(pwd)" notifications,notify_settings,admin_notifications,notify_preflight,setup_push,dashboard,settings
 ```
 
 انتظار:
@@ -90,6 +90,6 @@ RTEST_UID=16 node tests/harness/router_render.mjs "$(pwd)" notifications,notify_
 | مسیر | نتیجه |
 |---|---|
 | `dashboard` / `settings` | OK، سالم |
-| چهار مسیر اعلان | `REDIR` → صفحهٔ اصلی (نه خطا، نه ۴۰۴) |
+| پنج مسیر اعلان | `REDIR` → صفحهٔ اصلی (نه خطا، نه ۴۰۴) |
 
 و در منو، آیتم «اعلان‌ها» باید **حذف شده** باشد. نتیجهٔ آزمون واقعی همین بود.

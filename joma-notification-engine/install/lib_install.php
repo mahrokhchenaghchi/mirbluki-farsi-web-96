@@ -119,7 +119,7 @@ function ntf_edits()
     return array(
         array(
             'file'   => 'index.php',
-            'label'  => 'اجازه‌دادن به چهار آدرس اعلان',
+            'label'  => 'اجازه‌دادن به پنج آدرس اعلان',
             /*
              * نصب‌های قدیمی‌تر این بلوک را بدون «setup_push» دارند. با
              * این فهرست، نصب‌کننده می‌فهمد کدام خط کم است و فقط همان را
@@ -128,8 +128,8 @@ function ntf_edits()
             'routes' => array('notifications', 'notify_settings', 'admin_notifications', 'notify_preflight', 'setup_push'),
             'anchor' => "    'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر\n);",
             'add'    => "\n// JOMA-NTF-BEGIN — PATCH-1 (§۱۸.۱)\n"
-                      . "// چهار مسیر اعلان فقط وقتی مجاز می‌شوند که موتور اعلان روی هاست باشد.\n"
-                      . "// با حذف/غیرفعال‌کردن پوشه، رفتار router دقیقاً مثل قبل (بدون این چهار مسیر) می‌شود.\n"
+                      . "// پنج مسیر اعلان فقط وقتی مجاز می‌شوند که موتور اعلان روی هاست باشد.\n"
+                      . "// با حذف/غیرفعال‌کردن پوشه، رفتار router دقیقاً مثل قبل (بدون این پنج مسیر) می‌شود.\n"
                       . "if (is_file(dirname(__FILE__) . '/joma-notification-engine/includes/notify_boot.php')) {\n"
                       . "    \$allowed[] = 'notifications';        // مرکز اعلان کاربر (§۱۳ / A-00)\n"
                       . "    \$allowed[] = 'notify_settings';      // تنظیمات اعلان کاربر (دسته‌ها + ساعات سکوت)\n"
