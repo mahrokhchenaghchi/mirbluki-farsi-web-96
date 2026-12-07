@@ -76,7 +76,15 @@ function ntf_required_engine_files()
 /** چهار صفحه‌ای که باید به pages/ جوما کپی شوند */
 function ntf_pages_to_copy()
 {
-    return array('notifications.php', 'notify_settings.php', 'admin_notifications.php', 'notify_preflight.php');
+    return array(
+        'notifications.php',
+        'notify_settings.php',
+        'admin_notifications.php',
+        'notify_preflight.php',
+        // router جوما همیشه pages/<p>.php را می‌خواند. پس این صفحه هم
+        // باید در pages/ باشد، وگرنه p=setup_push به «خانه» می‌افتد.
+        'setup_push.php',
+    );
 }
 
 /**
@@ -93,7 +101,6 @@ function ntf_root_assets()
     return array(
         'assets/ntf-sw.js'   => 'ntf-sw.js',
         'assets/ntf-push.js' => 'ntf-push.js',
-        'setup-push.php'     => 'setup-push.php',
     );
 }
 
@@ -113,6 +120,12 @@ function ntf_edits()
         array(
             'file'   => 'index.php',
             'label'  => 'اجازه‌دادن به چهار آدرس اعلان',
+            /*
+             * نصب‌های قدیمی‌تر این بلوک را بدون «setup_push» دارند. با
+             * این فهرست، نصب‌کننده می‌فهمد کدام خط کم است و فقط همان را
+             * اضافه می‌کند — بدون دست‌زدن به بقیهٔ بلوک.
+             */
+            'routes' => array('notifications', 'notify_settings', 'admin_notifications', 'notify_preflight', 'setup_push'),
             'anchor' => "    'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر\n);",
             'add'    => "\n// JOMA-NTF-BEGIN — PATCH-1 (§۱۸.۱)\n"
                       . "// چهار مسیر اعلان فقط وقتی مجاز می‌شوند که موتور اعلان روی هاست باشد.\n"
@@ -258,7 +271,91 @@ function ntf_install_run($root = null, $dryRun = false)
         }
 
         if (strpos($src, NTF_MARK) !== false) {
-            $rows[] = ntf_row('skip', $e['file'] . ' — ' . $e['label'] . ' (قبلاً انجام شده)');
+            /*
+             * ⚠️ این‌جا یک باگ واقعی بود.
+             *
+             * پیش از این، هر فایلی که نشانگر داشت کامل رد می‌شد. نتیجه:
+             * روی سایتی که فاز ۱ را نصب کرده بود، مسیرهای تازه (مثل
+             * setup_push) هرگز به $allowed اضافه نمی‌شدند. صفحه وجود
+             * داشت، ولی router آن را نمی‌شناخت و بی‌صدا به «خانه»
+             * می‌انداخت — بدون هیچ خطایی.
+             *
+             * حالا وصلهٔ افزایشی: اگر پچ فهرست مسیر دارد، فقط مسیرهایی
+             * که در فایل نیستند اضافه می‌شوند. بقیهٔ بلوک دست‌نخورده
+             * می‌ماند و اگر همه موجود باشند، همان «قبلاً انجام شده».
+             */
+            if (empty($e['routes'])) {
+                $rows[] = ntf_row('skip', $e['file'] . ' — ' . $e['label'] . ' (قبلاً انجام شده)');
+                continue;
+            }
+
+            $missing = array();
+            foreach ($e['routes'] as $r) {
+                if (strpos($src, "'" . $r . "'") === false) $missing[] = $r;
+            }
+            if (empty($missing)) {
+                $rows[] = ntf_row('skip', $e['file'] . ' — ' . $e['label'] . ' (قبلاً انجام شده)');
+                continue;
+            }
+
+            if ($dryRun) {
+                $rows[] = ntf_row('ok', $e['file'] . ' — آمادهٔ افزودن مسیر: ' . implode(', ', $missing));
+                continue;
+            }
+
+            /*
+             * خطوط تازه را **داخل بلوک JOMA-NTF** اضافه می‌کنیم، نه هر جای
+             * فایل. اولین تلاش با strrpos آخرین $allowed[] را در بلوک
+             * hammasir پیدا کرد و مسیر را داخل یک حلقهٔ شرطی انداخت —
+             * یعنی اگر ماژول هم‌مسیر خاموش بود، مسیر باز نمی‌شد.
+             * حالا فقط بین نشانگرهای BEGIN و END جست‌وجو می‌کنیم.
+             */
+            $out = $src;
+            $added = 0;
+
+            $bStart = strpos($out, NTF_MARK . ' — PATCH-1');
+            if ($bStart === false) $bStart = strpos($out, NTF_MARK);
+            $bEnd = ($bStart === false) ? false : strpos($out, '// JOMA-NTF-END', $bStart);
+
+            if ($bStart === false || $bEnd === false) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — بلوک اعلان پیدا نشد؛ دست نزدم.');
+                continue;
+            }
+
+            $block = substr($out, $bStart, $bEnd - $bStart);
+            $pos = strrpos($block, '$allowed[]');
+            if ($pos === false) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — داخل بلوک اعلان هیچ $allowed[] نبود.');
+                continue;
+            }
+            // انتهای همان خط (شامل \n) — تا خط تازه **بعد** از آن بنشیند
+            $lineEnd = strpos($block, "\n", $pos);
+            if ($lineEnd === false) $lineEnd = strlen($block);
+            $lineEnd += 1;   // بعد از \n
+
+            $insert = '';
+            foreach ($missing as $r) {
+                $insert .= "    \$allowed[] = '" . $r . "';\n";
+                $added++;
+            }
+            $block = substr($block, 0, $lineEnd) . $insert . substr($block, $lineEnd);
+
+            $out = substr($out, 0, $bStart) . $block . substr($out, $bEnd);
+
+            if ($added === 0 || $out === $src) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — افزودن مسیر ممکن نشد');
+                continue;
+            }
+
+            $bk = $p['backup'] . '/' . $e['file'];
+            if (!is_dir(dirname($bk))) @mkdir(dirname($bk), 0775, true);
+            if (!is_file($bk)) @copy($path, $bk);
+
+            if (@file_put_contents($path, $out) === false) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — نوشتن ممکن نشد');
+                continue;
+            }
+            $rows[] = ntf_row('ok', $e['file'] . ' — مسیر افزوده شد: ' . implode(', ', $missing));
             continue;
         }
 
