@@ -14,11 +14,14 @@
  * راه‌اندازی (یک‌بار):
  *   مرورگر → index.php?p=notify_preflight → بخش «توکن کرون» → تولید
  *
- * cron روی هاست (هر ۵ دقیقه):
- *   *‌/5 * * * * curl -s "https://DOMAIN/joma/api/notify_cron.php?token=TOKEN" >/dev/null 2>&1
+ * cron روی هاست (هر ۵ دقیقه) — مسیر کامل را از کنسول مدیر کپی کنید:
+ *   *‌/5 * * * * curl -s "https://DOMAIN/joma/joma-notification-engine/api/notify_cron.php?token=TOKEN" >/dev/null 2>&1
  *
  * اجرای دستی برای آزمون:
- *   https://DOMAIN/joma/api/notify_cron.php?token=TOKEN&dry=1
+ *   https://DOMAIN/joma/joma-notification-engine/api/notify_cron.php?token=TOKEN&dry=1
+ *
+ * ⚠️ مسیر <joma>/api/notify_cron.php وجود ندارد — فایل داخل پوشهٔ موتور است.
+ *    آدرس درست را همیشه از کنسول مدیر بردارید، نه از حافظه.
  */
 
 require_once __DIR__ . '/../../includes/bootstrap.php';

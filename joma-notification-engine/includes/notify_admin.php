@@ -445,7 +445,17 @@ function ntf_cron_token_generate($admin_id) {
  */
 function ntf_cron_url($token = '') {
     $base = '';
-    try { $base = joma_url('api/notify_cron.php'); } catch (Throwable $e) { $base = 'api/notify_cron.php'; }
+    /*
+     * ⚠️ باگ واقعی که مالک روی هاست گرفت.
+     *
+     * پیش از این «api/notify_cron.php» بود، یعنی آدرس <joma>/api/... — ولی
+     * فایل واقعاً در <joma>/joma-notification-engine/api/ است. آدرسی که
+     * کنسول به کاربر می‌داد به ۴۰۴ می‌خورد و cron هیچ‌وقت کار نمی‌کرد،
+     * بدون هیچ پیامی. آدرس درست همان است که در پیامِ خطای خود این فایل
+     * نوشته شده بود؛ فقط اینجا از قلم افتاده بود.
+     */
+    try { $base = joma_url('joma-notification-engine/api/notify_cron.php'); }
+    catch (Throwable $e) { $base = 'joma-notification-engine/api/notify_cron.php'; }
 
     // آدرس مطلق بساز
     $scheme = 'http';
@@ -458,6 +468,15 @@ function ntf_cron_url($token = '') {
     if ($host !== '' && strpos($base, 'http') !== 0) {
         $base = $scheme . '://' . $host . '/' . ltrim($base, '/');
     }
+    /*
+     * ⚠️ باگ دوم در همین آدرس: joma_url() یک پارامتر joma_sid به آدرس اضافه
+     * می‌کند (نشست، برای وقتی کوکی در دسترس نیست). در cron این پارامتر
+     * بی‌فایده است و فقط آدرس را طولانی و کپی‌کردنش را خطاپذیر می‌کند.
+     * اینجا حذفش می‌کنیم تا آدرسی که به کاربر نشان داده می‌شود تمیز باشد.
+     */
+    $base = preg_replace('/([?&])joma_sid=[^&]*(&|$)/', '$1', (string) $base);
+    $base = rtrim(str_replace(array('?&', '&&'), array('?', '&'), $base), '?&');
+
     if ($token !== '') {
         $base .= (strpos($base, '?') === false ? '?' : '&') . 'token=' . urlencode($token);
     }
