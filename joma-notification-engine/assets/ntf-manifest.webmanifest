@@ -1,0 +1,26 @@
+{
+  "name": "جوما — برنامه‌ریزی، اجرا، فهم",
+  "short_name": "جوما",
+  "description": "جوما — اعلان‌های شخصی روی گوشی",
+  "start_url": "../index.php?p=notifications",
+  "scope": "../",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#FDFEFB",
+  "theme_color": "#FDFEFB",
+  "icons": [
+    {
+      "src": "ntf-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ntf-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

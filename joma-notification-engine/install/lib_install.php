@@ -54,7 +54,8 @@ function ntf_paths($rootOverride = null)
 /** فایل‌هایی که باید در پوشهٔ جوما باشند */
 function ntf_required_joma_files()
 {
-    return array('index.php', 'includes/bootstrap.php', 'includes/v2_shell.php', 'pages/settings.php');
+    return array('index.php', 'includes/bootstrap.php', 'includes/v2_shell.php',
+                 'pages/settings.php', 'includes/layout.php');
 }
 
 /** فایل‌هایی که باید داخل موتور باشند */
@@ -116,7 +117,7 @@ function ntf_root_assets()
  */
 function ntf_edits()
 {
-    return array(
+    $defs = array(
         array(
             'file'   => 'index.php',
             'label'  => 'اجازه‌دادن به پنج آدرس اعلان',
@@ -189,7 +190,47 @@ function ntf_edits()
                       . "  <!-- JOMA-NTF-END -->",
             'pos'    => 'replace',
         ),
+        /*
+         * PATCH-7 — لینک manifest در <head>.
+         *
+         * چرا: در آیفون، Web Push فقط وقتی کار می‌کند که سایت روی صفحهٔ
+         * اصلی نصب شده باشد، و «Add to Home Screen» بدون manifest درست
+         * رفتار نمی‌کند. این خط فقط در صورت وجود موتور اضافه می‌شود، پس
+         * اگر پوشه حذف شود، جوما دقیقاً به حالت قبل برمی‌گردد.
+         */
+        array(
+            'file'   => 'includes/layout.php',
+            'label'  => 'افزودن manifest برای نصب روی صفحهٔ اصلی (آیفون)',
+            'anchor' => "    echo '<title>' . e(\$title) . ' | جوما</title>';",
+            'add'    => "\n    // JOMA-NTF-BEGIN — PATCH-7 (آیفون: نصب روی صفحهٔ اصلی)\n"
+                      . "    if (is_file(dirname(__FILE__) . '/../joma-notification-engine/install/lib_install.php')) {\n"
+                      . "        echo '<link rel=\"manifest\" href=\"' . e(joma_url('joma-notification-engine/assets/ntf-manifest.webmanifest')) . '\">'\n"
+                      . "           . '<link rel=\"apple-touch-icon\" href=\"' . e(joma_url('joma-notification-engine/assets/ntf-icon-192.png')) . '\">'\n"
+                      . "           . '<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">';\n"
+                      . "    }\n"
+                      . "    // JOMA-NTF-END\n",
+            'pos'    => 'after',
+        ),
     );
+
+    /*
+     * نشانهٔ اختصاصی هر پچ.
+     *
+     * نصب‌کننده با همین نشانه می‌فهمد پچِ بی‌فهرست‌مسیر (مثل PATCH-7) روی
+     * فایل نشسته یا نه. نشانهٔ عمومی JOMA-NTF کافی نیست: با چند پچ روی یک
+     * فایل، وجود آن چیزی را ثابت نمی‌کند.
+     */
+    $markers = array(
+        'index.php'              => '$allowed[] =',
+        'includes/bootstrap.php' => 'notify_boot.php',
+        'includes/v2_shell.php'  => "'notifications' => array('اعلان‌ها'",
+        'pages/settings.php'     => 'JOMA-NTF-BEGIN',
+        'includes/layout.php'    => 'ntf-manifest.webmanifest',
+    );
+    foreach ($defs as $i => $d) {
+        $defs[$i]['marker'] = isset($markers[$d['file']]) ? $markers[$d['file']] : NTF_MARK;
+    }
+    return $defs;
 }
 
 // ---------------------------------------------------------------------------
@@ -688,8 +729,15 @@ function ntf_install_status($root = null)
                 foreach ($miss as $m) $missingRoutes[] = $e['file'] . ': ' . $m;
                 continue;
             }
+            $done++;
+        } elseif (strpos($src, $e['marker']) !== false) {
+            // پچ‌هایی که فهرست مسیر ندارند: نشانهٔ اختصاصی خودشان باید باشد،
+            // نه فقط نشانهٔ عمومی. وگرنه فایلی که پچ‌های دیگر را دارد، برای
+            // این پچ هم «انجام‌شده» شمرده می‌شود.
+            $done++;
+        } else {
+            $missingRoutes[] = $e['file'] . ': ' . $e['label'];
         }
-        $done++;
     }
     $pages = 0;
     foreach (ntf_pages_to_copy() as $pg) {

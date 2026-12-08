@@ -21,6 +21,10 @@ chk "هستهٔ Push موجود است"                     "[ -f includes/notif
 chk "API اشتراک موجود است"                     "[ -f api/notify_subscribe.php ]"
 chk "صفحهٔ ساخت کلید موجود است"                "[ -f setup-push.php ]"
 chk "کپی صفحه در pages/ یکسان است"            "diff -q setup-push.php pages/setup_push.php >/dev/null 2>&1"
+chk "manifest آیفون موجود است"                "[ -f assets/ntf-manifest.webmanifest ]"
+chk "آیکون ۱۹۲ موجود است"                     "[ -f assets/ntf-icon-192.png ]"
+chk "آیکون ۵۱۲ موجود است"                     "[ -f assets/ntf-icon-512.png ]"
+chk "manifest معتبر JSON است"                 "python3 -m json.tool assets/ntf-manifest.webmanifest"
 # فایل کلید واقعی نباید در بسته باشد (نامش در کد طبیعی است، خودِ فایل نه)
 chk "فایل کلید محرمانه در بسته نیست"           "[ ! -f config/notify_secrets.php ]"
 # مقدار واقعی کلید: رشتهٔ base64url حدود ۴۳ کاراکتر بعد از vapid_private
