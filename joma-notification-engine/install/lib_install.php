@@ -82,6 +82,7 @@ function ntf_pages_to_copy()
         'notify_settings.php',
         'admin_notifications.php',
         'notify_preflight.php',
+        'notify_push_check.php',
         // router جوما همیشه pages/<p>.php را می‌خواند. پس این صفحه هم
         // باید در pages/ باشد، وگرنه p=setup_push به «خانه» می‌افتد.
         'setup_push.php',
@@ -126,7 +127,7 @@ function ntf_edits()
              * این فهرست، نصب‌کننده می‌فهمد کدام خط کم است و فقط همان را
              * اضافه می‌کند — بدون دست‌زدن به بقیهٔ بلوک.
              */
-            'routes' => array('notifications', 'notify_settings', 'admin_notifications', 'notify_preflight', 'setup_push'),
+            'routes' => array('notifications', 'notify_settings', 'admin_notifications', 'notify_preflight', 'setup_push', 'notify_push_check'),
             'anchor' => "    'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر\n);",
             'add'    => "\n// JOMA-NTF-BEGIN — PATCH-1 (§۱۸.۱)\n"
                       . "// پنج مسیر اعلان فقط وقتی مجاز می‌شوند که موتور اعلان روی هاست باشد.\n"
@@ -137,6 +138,7 @@ function ntf_edits()
                       . "    \$allowed[] = 'admin_notifications';  // پنل مدیر (§۱۳.۱ / A-01…A-06)\n"
                       . "    \$allowed[] = 'notify_preflight';     // بررسی سلامت نصب (ابزار مدیر)\n"
                       . "    \$allowed[] = 'setup_push';           // ساخت کلید اعلان بیرونی (فقط مدیر)\n"
+                      . "    \$allowed[] = 'notify_push_check';   // تشخیص اعلان (فقط مدیر)\n"
                       . "}\n"
                       . "// JOMA-NTF-END",
             'pos'    => 'after',

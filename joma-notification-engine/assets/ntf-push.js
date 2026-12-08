@@ -92,6 +92,39 @@
   /* ثبت Service Worker                                                */
   /* ---------------------------------------------------------------- */
 
+  /*
+   * پاک‌سازی ثبت‌های کهنه.
+   *
+   * ⚠️ چرا لازم است: پیش از این، آدرس ثبت SW یک پارامتر نشست داشت
+   * (joma_sid). مرورگر هر آدرس متفاوت را یک registration جدا می‌داند،
+   * پس گوشی کاربر ممکن است چندین ثبت کهنه داشته باشد — بعضی با نشست
+   * منقضی. آن‌ها هنگام به‌روزرسانی شکست می‌خورند و اعلان را قطع می‌کنند.
+   * اینجا همهٔ ثبت‌های همین دامنه پاک می‌شوند و یکی تمیز ساخته می‌شود.
+   */
+  function purgeStaleWorkers() {
+    if (!navigator || !('serviceWorker' in navigator) || !navigator.serviceWorker.getRegistrations) {
+      return Promise.resolve();
+    }
+    return navigator.serviceWorker.getRegistrations().then(function (regs) {
+      var jobs = [];
+      for (var i = 0; i < regs.length; i++) {
+        var reg = regs[i];
+        var url = (reg.active && reg.active.scriptURL) || (reg.installing && reg.installing.scriptURL)
+                || (reg.waiting && reg.waiting.scriptURL) || '';
+        if (url.indexOf('ntf-sw.js') === -1) continue;   // فقط SW خودمان
+        // آدرس باید پایه باشد؛ اگر پارامتر داشت یا ثبت مرده بود ⇒ دور بریز
+        var stale = url.indexOf('joma_sid') !== -1;
+        try {
+          if (reg.scope && CFG.scope && reg.scope !== CFG.scope) stale = true;
+        } catch (e) {}
+        if (stale) {
+          jobs.push(reg.unregister().catch(function () { return false; }));
+        }
+      }
+      return Promise.all(jobs);
+    }).catch(function () { return null; });
+  }
+
   function registerSW() {
     if (!navigator || !('serviceWorker' in navigator)) return Promise.resolve(null);
     /*
@@ -104,7 +137,10 @@
      */
     var swUrl = SW_URL + (SW_URL.indexOf('?') === -1 ? '?' : '&') + 'v=' + SW_VERSION;
 
-    return navigator.serviceWorker.register(swUrl, { scope: CFG.scope || './' })
+    // اول ثبت‌های کهنه، بعد ثبت تازه
+    return purgeStaleWorkers().then(function () {
+      return navigator.serviceWorker.register(swUrl, { scope: CFG.scope || './' });
+    })
       .then(function (reg) {
         // اگر نسخهٔ تازه در انتظار است، فوراً فعالش کن
         if (reg.waiting) reg.waiting.postMessage({ type: 'NTF_SKIP_WAITING' });

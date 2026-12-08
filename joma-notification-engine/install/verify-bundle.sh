@@ -14,7 +14,7 @@ chk "ROLLBACK صفحهٔ نصب را معرفی می‌کند"        "grep -q s
 chk "چک‌لیست موجود است"                       "[ -f install/CHECKLIST-FA.md ]"
 chk "SQL موجود است"                           "[ -f database/notify-schema.sql ]"
 chk "۴ پچ موجود است"                          "[ \$(ls patches/*.patch | wc -l) -eq 4 ]"
-chk "۵ صفحه موجود است"                        "[ \$(ls pages/*.php | wc -l) -eq 5 ]"
+chk "۶ صفحه موجود است"                        "[ \$(ls pages/*.php | wc -l) -eq 6 ]"
 chk "Service Worker موجود است"                "[ -f assets/ntf-sw.js ]"
 chk "کلاینت Push موجود است"                    "[ -f assets/ntf-push.js ]"
 chk "هستهٔ Push موجود است"                     "[ -f includes/notify_push.php ]"

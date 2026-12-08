@@ -209,8 +209,30 @@ joma_header('تنظیمات اعلان‌ها', array(
 <script>
 window.JOMA_NTF_PUSH_CFG = {
   api: <?php echo json_encode(joma_url('joma-notification-engine/api/notify_subscribe.php'), JSON_UNESCAPED_UNICODE); ?>,
-  sw:  <?php echo json_encode(joma_url('ntf-sw.js'), JSON_UNESCAPED_UNICODE); ?>,
+  <?php
+  /*
+   * ⚠️ باگ بنیادی که اعلان را کامل خواباند.
+   *
+   * joma_url() به هر آدرسی پارامتر joma_sid (شناسهٔ نشست) می‌چسباند.
+   * برای Service Worker این فاجعه است:
+   *
+   *   /joma/ntf-sw.js?joma_sid=A   ← ورود اول
+   *   /joma/ntf-sw.js?joma_sid=B   ← ورود دوم
+   *
+   * مرورگر هر آدرس متفاوت را یک registration **جدا** می‌داند. پس با هر
+   * ورود تازه، یک Service Worker تازه ثبت می‌شد و اشتراک Push قبلی
+   * بی‌صاحب می‌ماند. و آدرس حاوی شناسهٔ نشستِ منقضی، بعداً هنگام
+   * به‌روزرسانی SW شکست می‌خورد — و اعلان کامل قطع می‌شد.
+   *
+   * راه‌حل: آدرس ثابت و بدون نشست. نسخه در ntf-push.js اضافه می‌شود.
+   */
+  $__swUrl = joma_url('ntf-sw.js');
+  $__swUrl = preg_replace('/([?&])joma_sid=[^&]*(&|$)/', '$1', $__swUrl);
+  $__swUrl = rtrim(str_replace(array('?&', '&&'), array('?', '&'), $__swUrl), '?&');
+  ?>
+  sw:  <?php echo json_encode($__swUrl, JSON_UNESCAPED_UNICODE); ?>,
   scope: <?php echo json_encode(rtrim($GLOBALS['JOMA_BASE'], '/') . '/', JSON_UNESCAPED_UNICODE); ?>,
+  scopePrefix: <?php echo json_encode(rtrim($GLOBALS['JOMA_BASE'], '/'), JSON_UNESCAPED_UNICODE); ?>,
   csrf: <?php echo json_encode(csrf_token(), JSON_UNESCAPED_UNICODE); ?>
 };
 </script>
