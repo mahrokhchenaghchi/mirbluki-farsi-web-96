@@ -171,10 +171,54 @@
         // ۴) اشتراک مرورگر
         return navigator.serviceWorker.ready.then(function (ready) {
           return ready.pushManager.getSubscription().then(function (existing) {
-            if (existing) return existing;
-            return ready.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: appServerKey
+            /*
+             * ⚠️ باگ واقعی که مالک گرفت («یک مرحله به عقب برگشتیم»).
+             *
+             * پیش از این، اگر گوشی از قبل یک اشتراک داشت، همان را برمی‌گرداند
+             * و **دوباره در سرور ثبت نمی‌کرد** — حتی اگر سرور آن اشتراک را
+             * لغو کرده بود. نتیجه: کاربر «فعال‌کردن اعلان» می‌زد، پیام موفقیت
+             * می‌دید، ولی سرور هیچ اشتراک فعالی نداشت و هیچ اعلانی نمی‌آمد.
+             *
+             * حالا: اشتراک موجود از نظر کلید VAPID بررسی می‌شود؛ اگر کلید
+             * عوض شده باشد یا کلید نداشته باشد، دور ریخته و تازه ساخته
+             * می‌شود. در هر حال، در پایان **دوباره در سرور ثبت** می‌شود.
+             */
+            if (!existing) {
+              return ready.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: appServerKey
+              });
+            }
+
+            // کلید فعلی اشتراک با کلید سرور می‌خواند؟
+            var sameKey = false;
+            try {
+              var cur = existing.options && existing.options.applicationServerKey;
+              if (cur) {
+                var a = new Uint8Array(cur);
+                var b = new Uint8Array(appServerKey);
+                if (a.length === b.length) {
+                  sameKey = true;
+                  for (var i = 0; i < a.length; i++) {
+                    if (a[i] !== b[i]) { sameKey = false; break; }
+                  }
+                }
+              }
+            } catch (e) { sameKey = false; }
+
+            if (sameKey) return existing;
+
+            // کلید متفاوت ⇒ اشتراک کهنه دور ریخته می‌شود
+            return existing.unsubscribe().then(function () {
+              return ready.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: appServerKey
+              });
+            }).catch(function () {
+              return ready.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: appServerKey
+              });
             });
           });
         });
@@ -194,7 +238,7 @@
           });
         }
         state.subscribed = true;
-        return { ok: true, devices: r.devices || 1 };
+        return { ok: true, devices: r.devices || 1, linked: true };
       });
     });
   }
@@ -235,11 +279,24 @@
       return ready.pushManager.getSubscription();
     }).then(function (sub) {
       return api('status').then(function (r) {
+        var serverActive = (r && r.active) || 0;
         return {
           supported: true,
           permission: Notification.permission,
-          subscribed: !!sub,
-          serverActive: (r && r.active) || 0,
+          /*
+           * «روشن» یعنی هر دو طرف بله گفته باشند:
+           *   · مرورگر اشتراک دارد
+           *   · سرور هم آن را فعال می‌شناسد
+           *
+           * ⚠️ باگ واقعی: پیش از این فقط سمت مرورگر سنجیده می‌شد. اگر سرور
+           * اشتراک را لغو کرده بود (مثلاً کاربر «خاموش‌کردن» زده بود، یا
+           * ابزار توسعه‌دهنده اشتراک را پاک کرده بود)، صفحه می‌گفت
+           * «روشن است» و دکمهٔ روشن‌کردن را پنهان می‌کرد — بن‌بست کامل.
+           * کاربر هیچ راهی برای برگشت نداشت. دقیقاً همان «یک مرحله عقب».
+           */
+          subscribed: !!sub && serverActive > 0,
+          // گوشی اشتراک دارد ولی سرور نه — حالت ناهمخوان
+          hasLocalSub: !!sub,
           ready: (r && r.ready) || false,
           enabled: (r && r.enabled) || false,
           isIOS: d.isIOS,
