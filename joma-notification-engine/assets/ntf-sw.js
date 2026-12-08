@@ -63,6 +63,15 @@ self.addEventListener('push', function (event) {
   if (data.icon)  options.icon  = data.icon;
   if (data.badge) options.badge = data.badge;
 
+  /*
+   * تصویر بزرگ روی اعلان (صفحهٔ قفل).
+   *
+   * ⚠️ فقط کروم اندروید این را نشان می‌دهد. فایرفاکس، Safari و
+   * آیفون فیلد image را بی‌صدا نادیده می‌گیرند — اعلان عادی می‌آید،
+   * هیچ خطایی نمی‌دهد. پس این خط هرگز اعلان را نمی‌شکند.
+   */
+  if (data.image) options.image = data.image;
+
   // ⚠️ اجباری برای iOS — بدون showNotification اشتراک باطل می‌شود
   event.waitUntil(self.registration.showNotification(title, options));
 });

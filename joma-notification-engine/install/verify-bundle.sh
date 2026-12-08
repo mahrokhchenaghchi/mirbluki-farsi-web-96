@@ -25,6 +25,10 @@ chk "manifest آیفون موجود است"                "[ -f assets/ntf-mani
 chk "آیکون ۱۹۲ موجود است"                     "[ -f assets/ntf-icon-192.png ]"
 chk "آیکون ۵۱۲ موجود است"                     "[ -f assets/ntf-icon-512.png ]"
 chk "manifest معتبر JSON است"                 "python3 -m json.tool assets/ntf-manifest.webmanifest"
+chk "پوشهٔ تصویر موجود است"                   "[ -f assets/upload/.htaccess ]"
+chk "پوشهٔ تصویر اجرای کد را می‌بندد"          "grep -q 'php_flag engine off' assets/upload/.htaccess"
+chk "ماژول تصویر موجود است"                   "[ -f includes/notify_image.php ]"
+chk "طول نام تصویر در حد ستون icon است"        "grep -q 'i\[a-f0-9\]{24}' includes/notify_image.php"
 # فایل کلید واقعی نباید در بسته باشد (نامش در کد طبیعی است، خودِ فایل نه)
 chk "فایل کلید محرمانه در بسته نیست"           "[ ! -f config/notify_secrets.php ]"
 # مقدار واقعی کلید: رشتهٔ base64url حدود ۴۳ کاراکتر بعد از vapid_private

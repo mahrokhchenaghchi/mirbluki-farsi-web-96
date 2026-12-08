@@ -11,6 +11,11 @@
 require_login();
 $u = current_user();
 
+// تصویر پیام (اختیاری)
+if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_image.php')) {
+    require_once dirname(__FILE__) . '/../joma-notification-engine/includes/notify_image.php';
+}
+
 if (!function_exists('ntf_for_user')) {
     // موتور نصب یا بارگذاری نشده — صفحه نباید بشکند
     joma_header('اعلان‌ها', array());
@@ -120,6 +125,18 @@ if (!$__ntfIsAdmin && isset($u['role_key']) && $u['role_key'] === 'admin') $__nt
           <div style="padding:10px 0;border-bottom:1px solid var(--line, #eee)">
             <div style="display:flex;gap:8px;align-items:flex-start">
               <div style="flex:1">
+                <?php
+                /*
+                 * تصویر پیام — فقط اگر نام معتبر باشد.
+                 * نبودِ تصویر هیچ چیزی را نمی‌شکند.
+                 */
+                $__img = (isset($it['icon']) && function_exists('ntf_img_rel_url'))
+                    ? ntf_img_rel_url($it['icon']) : '';
+                if ($__img !== ''):
+                ?>
+                  <img src="<?php echo e(ntf_img_page_url($it['icon'])); ?>" alt=""
+                       style="width:100%;max-width:260px;border-radius:10px;margin-bottom:8px;display:block">
+                <?php endif; ?>
                 <b<?php echo empty($it['is_read']) ? '' : ' style="font-weight:500;color:var(--muted,#777)"'; ?>>
                   <?php echo e($it['title']); ?>
                 </b>

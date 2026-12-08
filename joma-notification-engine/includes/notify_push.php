@@ -389,8 +389,21 @@ function ntf_push_send_one($sub, $msg) {
         'tag'   => ntf_clip((string) $msg['tag'], 64),
         'icon'  => isset($msg['icon']) ? (string) $msg['icon'] : '',
         'badge' => isset($msg['badge']) ? (string) $msg['badge'] : '',
+        /*
+         * تصویر بزرگ اعلان (صفحهٔ قفل).
+         * فقط کروم اندروید آن را نشان می‌دهد؛ بقیهٔ مرورگرها بی‌صدا
+         * نادیده می‌گیرند و اعلان عادی نمایش داده می‌شود — نه خطا.
+         * فیلد فقط وقتی فرستاده می‌شود که مقدار داشته باشد، تا payload
+         * بی‌جهت بزرگ نشود (سقف ۳۰۵۲ بایت).
+         */
         'id'    => isset($msg['id']) ? (int) $msg['id'] : 0,
     ), JSON_UNESCAPED_UNICODE);
+
+    // image بعد از ساخت آرایه اضافه می‌شود تا کلید خالی در payload نباشد
+    if (!empty($msg['image'])) {
+        $payload = substr($payload, 0, -1)
+                 . ',"image":' . json_encode((string) $msg['image'], JSON_UNESCAPED_UNICODE) . '}';
+    }
 
     if (strlen($payload) > 3052) {
         return array('result' => 'fail', 'http' => 0, 'error' => 'payload_too_big');
@@ -762,10 +775,26 @@ function ntf_push_payload_for($item) {
     }
     if ($url === '') $url = 'index.php?p=notifications';
 
+    /*
+     * تصویر: آدرس مطلق لازم است.
+     * ستون icon یا نام فایل است (img_xxx.jpg) یا خالی.
+     * اگر سرور نتواند آدرس مطلق بسازد، تصویر حذف می‌شود ولی پیام
+     * همیشه می‌رود — تصویر هرگز نباید باعث از دست رفتن پیام شود.
+     */
+    $image = '';
+    $iconCol = isset($item['icon']) ? (string) $item['icon'] : '';
+    if ($iconCol !== '' && function_exists('ntf_img_abs_url')) {
+        try {
+            $cand = ntf_img_abs_url($iconCol);
+            if ($cand !== '' && strlen($cand) <= 500) $image = $cand;
+        } catch (Throwable $e) { $image = ''; }
+    }
+
     return array(
         'title' => $title,
         'body'  => $body,
         'url'   => $url,
+        'image' => $image,
         'tag'   => 'ntf-' . (int) $item['id'],
         'id'    => (int) $item['id'],
         'icon'  => (string) ntf_push_cfg('icon', ''),

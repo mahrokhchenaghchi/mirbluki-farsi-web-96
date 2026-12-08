@@ -214,6 +214,15 @@ function ntf_admin_create_campaign($data, $admin_id) {
                  * نشد، فقط inapp می‌ماند — پیام از دست نمی‌رود.
                  */
                 'channels'    => array('inapp', 'push'),
+                /*
+                 * تصویر عمومی پیام (اختیاری).
+                 * فقط نام معتبر الگوی img_<hex>.<jpg|png> پذیرفته می‌شود —
+                 * حتی اگر این مقدار دستکاری شود، نام دلخواه رد می‌شود.
+                 * اعتبارسنجی در ntf_img_is_valid_name است.
+                 */
+                'icon'        => (isset($data['icon_name']) && function_exists('ntf_img_is_valid_name')
+                                    && ntf_img_is_valid_name($data['icon_name']))
+                                    ? (string) $data['icon_name'] : '',
             ));
 
             if (!empty($res['accepted'])) {

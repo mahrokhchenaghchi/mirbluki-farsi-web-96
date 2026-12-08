@@ -1,0 +1,38 @@
+# JOMA — پوشهٔ تصویرهای پیام
+#
+# این پوشه از وب خوانده می‌شود، چون تصویر اعلان باید عمومی باشد:
+# مرورگر گوشی، تصویر را خودش می‌گیرد و در آن درخواست نشست کاربر نمی‌رود.
+#
+# پس سخت‌ترین محدودیت‌ها را همین‌جا می‌گذاریم:
+#   · فقط فایل تصویری سرو شود
+#   · هیچ اسکریپتی اجرا نشود
+#   · فهرست پوشه دیده نشود
+
+# فهرست‌کردن پوشه ممنوع
+Options -Indexes
+
+# هیچ فایلی اجرا نشود
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# فقط تصویر — بقیهٔ پسوندها ۴۰۳
+<FilesMatch "\.(php|php3|php4|php5|php7|php8|phtml|phar|pl|py|cgi|sh|htaccess|ini|json|sql|md|webmanifest)$">
+    Require all denied
+</FilesMatch>
+
+# هر پسوند ناشناخته هم رد شود: فقط jpg و png مجاز
+<FilesMatch "^i[a-f0-9]{24}\.(jpg|png)$">
+    Require all granted
+</FilesMatch>
+
+# نوع محتوا را مرورگر حدس نزند
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

@@ -33,6 +33,11 @@ if (!$isAdmin) {
     return;
 }
 
+// ماژول تصویر (اختیاری — اگر نبود، همه‌چیز مثل قبل کار می‌کند)
+if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_image.php')) {
+    require_once dirname(__FILE__) . '/../joma-notification-engine/includes/notify_image.php';
+}
+
 if (!function_exists('ntf_emit')) {
     joma_header('مدیریت اعلان', array());
     echo '<div class="card"><b>موتور اعلان بارگذاری نشده.</b></div>';
@@ -71,11 +76,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $err = 'مخاطبی پیدا نشد.';
             } else {
                 $res = ntf_admin_create_campaign(array(
-                    'kind'     => $kind,
-                    'title'    => $title,
-                    'body'     => $body,
-                    'target'   => $target,
-                    'user_ids' => $ids,
+                    'kind'      => $kind,
+                    'title'     => $title,
+                    'body'      => $body,
+                    'target'    => $target,
+                    'user_ids'  => $ids,
+                    // فقط نام معتبر؛ اعتبارسنجی دوباره در ntf_admin_create_campaign
+                    'icon_name' => isset($_POST['icon_name']) ? (string) $_POST['icon_name'] : '',
                 ), (int) $u['id']);
 
                 if ($res['ok']) {
@@ -109,6 +116,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ok = 'سطح کاربر بازنشانی شد و در لاگ ثبت گردید.';
         } else {
             $err = 'بازنشانی انجام نشد.';
+        }
+    }
+
+    /* ---------- آپلود تصویر پیام (فقط مدیر) ---------- */
+    elseif ($action === 'upload_image') {
+        if (!function_exists('ntf_img_store_upload')) {
+            $err = 'ماژول تصویر نصب نیست.';
+        } else {
+            $up = isset($_FILES['ntf_image']) ? $_FILES['ntf_image'] : null;
+            $msg = '';
+            $res = ntf_img_store_upload($up, $msg);
+            if ($res === false) {
+                $err = $msg;
+            } else {
+                $ok = 'تصویر ذخیره شد (' . (int) $res['w'] . '×' . (int) $res['h']
+                    . ' · ' . round($res['size'] / 1024) . ' کیلوبایت).';
+                // انتخاب‌شده بماند تا مدیر دوباره از فهرست انتخاب نکند
+                $GLOBALS['__ntf_new_image'] = $res['name'];
+            }
+        }
+    }
+
+    /* ---------- حذف تصویر ---------- */
+    elseif ($action === 'delete_image') {
+        $del = isset($_POST['image_name']) ? (string) $_POST['image_name'] : '';
+        if (function_exists('ntf_img_delete') && ntf_img_delete($del)) {
+            $ok = 'تصویر حذف شد.';
+        } else {
+            $err = 'حذف تصویر ممکن نشد.';
         }
     }
 
@@ -185,6 +221,10 @@ $panelKinds = array();
 foreach (ntf_kinds() as $k => $def) {
     if (!empty($def['from_panel'])) $panelKinds[$k] = $def;
 }
+
+// تصویرهای موجود برای انتخاب در فرم ارسال
+$imageList = function_exists('ntf_img_list') ? ntf_img_list(30) : array();
+$newImage  = isset($GLOBALS['__ntf_new_image']) ? (string) $GLOBALS['__ntf_new_image'] : '';
 
 joma_header('مدیریت اعلان', array(
     array('label' => 'داشبورد', 'href' => joma_url('index.php?p=dashboard')),
@@ -431,8 +471,55 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
       این محدودیت برای محافظت از حریم خصوصی کاربر روی صفحهٔ قفل است.
     </p>
 
+    <?php /* ---------- تصویر پیام (اختیاری) ---------- */ ?>
+    <div style="display:block;margin-top:14px">
+      <span class="tiny">تصویر پیام (اختیاری)</span>
+
+      <?php if (!empty($imageList)): ?>
+        <select class="inp" name="icon_name" style="margin-top:6px">
+          <option value="">— بدون تصویر —</option>
+          <?php foreach ($imageList as $im): ?>
+            <option value="<?php echo e($im['name']); ?>"
+              <?php echo ($newImage === $im['name'] ? 'selected' : ''); ?>>
+              <?php echo e($im['name']); ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <?php foreach (array_slice($imageList, 0, 6) as $im): ?>
+            <div style="text-align:center">
+              <img src="<?php echo e(ntf_img_page_url($im['name'])); ?>" alt=""
+                   style="width:74px;height:74px;object-fit:cover;border-radius:8px;border:1px solid #e2e7ee">
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php else: ?>
+        <input type="hidden" name="icon_name" value="">
+        <p class="tiny" style="margin-top:6px">هنوز تصویری آپلود نشده است. از کادر زیر اضافه کنید.</p>
+      <?php endif; ?>
+
+      <p class="tiny" style="margin-top:10px;line-height:2">
+        <b>تصویر عمومی است</b> — هر کسی که آدرسش را داشته باشد می‌تواند ببیند.
+        تصویر شخصی آپلود نکنید.
+        روی گوشی: تصویر بزرگ فقط در کروم اندروید دیده می‌شود؛ بقیهٔ مرورگرها اعلان عادی می‌دهند.
+      </p>
+    </div>
+
     <button class="btn" type="submit" style="margin-top:10px">ساخت و ارسال</button>
   </form>
+
+  <?php /* آپلود و مدیریت تصویر — فرم جدا، چون فایل با فرم ارسال قاطی نشود */ ?>
+  <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line,#e6ebf2)">
+    <span class="tiny">افزودن تصویر تازه</span>
+    <form method="post" enctype="multipart/form-data" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <?php echo csrf_field(); ?>
+      <input type="hidden" name="action" value="upload_image">
+      <input class="inp" type="file" name="ntf_image" accept="image/jpeg,image/png" required style="flex:1;min-width:200px">
+      <button class="btn sec sm" type="submit">آپلود</button>
+    </form>
+    <p class="tiny" style="margin-top:6px">فقط JPG یا PNG · حداکثر ۱ مگابایت · نام فایل خودکار عوض می‌شود.</p>
+  </div>
 </section>
 
 <!-- ==================== کمپین‌های اخیر ==================== -->
