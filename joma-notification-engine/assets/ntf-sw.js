@@ -31,6 +31,24 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(self.clients.claim());
 });
 
+/*
+ * ⚠️ باگ واقعی: ntf-push.js پیام NTF_SKIP_WAITING می‌فرستد تا نسخهٔ
+ * در انتظار فوراً فعال شود — ولی **هیچ شنونده‌ای برای آن نبود**.
+ * نتیجه: اگر نسخهٔ تازهٔ این فایل روی گوشی در حالت «waiting» می‌ماند
+ * (که پس از هر به‌روزرسانی رخ می‌دهد)، هرگز فعال نمی‌شد و گوشی با
+ * کد قدیمی اعلان می‌ساخت — مثلاً بدون تصویر.
+ * این شنونده همان حلقهٔ گم‌شده است.
+ */
+self.addEventListener('message', function (event) {
+  var d = event.data || {};
+  if (d.type === 'NTF_SKIP_WAITING' || d.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    if (self.clients && self.clients.claim) {
+      event.waitUntil(self.clients.claim());
+    }
+  }
+});
+
 /* ------------------------------------------------------------------ */
 /* دریافت Push                                                        */
 /* ------------------------------------------------------------------ */

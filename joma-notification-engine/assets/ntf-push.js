@@ -20,6 +20,8 @@
   var CFG = window.JOMA_NTF_PUSH_CFG || {};
   var API = CFG.api || 'joma-notification-engine/api/notify_subscribe.php';
   var SW_URL = CFG.sw || 'ntf-sw.js';
+  // نسخهٔ Service Worker — با هر تغییر در ntf-sw.js این را یکی زیاد کنید
+  var SW_VERSION = '2';
   var CSRF = CFG.csrf || '';
 
   var state = {
@@ -92,10 +94,21 @@
 
   function registerSW() {
     if (!navigator || !('serviceWorker' in navigator)) return Promise.resolve(null);
-    return navigator.serviceWorker.register(SW_URL, { scope: CFG.scope || './' })
+    /*
+     * به‌روزرسانی Service Worker.
+     *
+     * ⚠️ قاعدهٔ مهم: مرورگر فقط وقتی نسخهٔ تازهٔ SW را می‌گیرد که فایل
+     * با یک آدرس تازه درخواست شود. بدون تغییر آدرس، مرورگر ممکن است
+     * کد قدیمی را تا ۲۴ ساعت نگه دارد — و گوشی با کد قدیمی اعلان
+     * بسازد (مثلاً بدون تصویر). با نسخه در آدرس، این قطع می‌شود.
+     */
+    var swUrl = SW_URL + (SW_URL.indexOf('?') === -1 ? '?' : '&') + 'v=' + SW_VERSION;
+
+    return navigator.serviceWorker.register(swUrl, { scope: CFG.scope || './' })
       .then(function (reg) {
-        // اگر SW در انتظار است، فعالش کن
+        // اگر نسخهٔ تازه در انتظار است، فوراً فعالش کن
         if (reg.waiting) reg.waiting.postMessage({ type: 'NTF_SKIP_WAITING' });
+        try { reg.update(); } catch (e) {}
         return reg;
       })
       .catch(function (e) {

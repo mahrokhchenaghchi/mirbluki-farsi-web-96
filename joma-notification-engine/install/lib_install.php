@@ -627,17 +627,35 @@ function ntf_deploy_pages($throttleSeconds = 300)
     if (is_file($stampFile)) {
         $last = (int) @file_get_contents($stampFile);
         if ($last > 0 && (time() - $last) < (int) $throttleSeconds) {
-            // آیا موتور بعد از آخرین بررسی دست‌کاری شده است؟
+            /*
+             * ⚠️ یک باگ واقعی این‌جا بود.
+             *
+             * بررسی قبلی فقط filemtime را می‌دید. پس از استخراج ZIP، زمان
+             * تغییر فایل‌ها **قدیمی‌تر** از stamp است (ZIP تاریخ اصلی را
+             * نگه می‌دارد). نتیجه: تا ۵ دقیقه فایل قدیمی سرو می‌شد و
+             * گوشی با کد کهنه اعلان می‌ساخت — بدون هیچ خطایی.
+             *
+             * حالا **محتوا** هم سنجیده می‌شود: اگر حتی یک فایل با نسخهٔ
+             * مقصد فرق کند، تازگی رد می‌شود و کپی انجام می‌گیرد.
+             */
             $newer = false;
+
             foreach (ntf_pages_to_copy() as $pg) {
-                $srcM = @filemtime($p['engine'] . '/pages/' . $pg);
+                $src = $p['engine'] . '/pages/' . $pg;
+                if (!is_file($src)) continue;
+                $dst = $p['root'] . '/pages/' . $pg;
+                $srcM = @filemtime($src);
                 if ($srcM !== false && $srcM > $last) { $newer = true; break; }
+                if (!is_file($dst) || @md5_file($src) !== @md5_file($dst)) { $newer = true; break; }
             }
             if (!$newer) {
                 foreach (ntf_root_assets() as $relSrc => $dstName) {
-                    $srcM = @filemtime($p['engine'] . '/' . $relSrc);
+                    $src = $p['engine'] . '/' . $relSrc;
+                    if (!is_file($src)) continue;
+                    $srcM = @filemtime($src);
                     if ($srcM !== false && $srcM > $last) { $newer = true; break; }
-                    if (!is_file($p['root'] . '/' . $dstName)) { $newer = true; break; }
+                    $dst = $p['root'] . '/' . $dstName;
+                    if (!is_file($dst) || @md5_file($src) !== @md5_file($dst)) { $newer = true; break; }
                 }
             }
             if (!$newer) {
