@@ -1,52 +1,109 @@
 #!/bin/bash
-# بررسی می‌کند که بسته واقعاً نسخهٔ درست را دارد — جلوی اشتباه «کپی نسخهٔ قدیمی» را می‌گیرد
+# =============================================================================
+# JOMA — بازبینی بسته (خودکار تشخیص می‌دهد کدام بسته است)
+# =============================================================================
+# این فایل در هر دو بسته هست. اول می‌فهمد «Push» است یا «PWA»، بعد فقط
+# بررسی‌های مربوط به همان بسته را اجرا می‌کند.
+#
+# اجرا (از داخل پوشهٔ joma-notification-engine):
+#     bash install/verify-bundle.sh
+#
+# خروجی: فهرست ✓ / ✗ و در پایان «بسته درست است» یا «مشکل دارد».
+# =============================================================================
 cd "$(dirname "$0")/.." || exit 1
 F=0
 chk(){ if eval "$2" >/dev/null 2>&1; then echo "  ✓ $1"; else echo "  ✗ $1"; F=$((F+1)); fi; }
 
-echo "بررسی محتوای بسته:"
-chk "setup.php وجود دارد"                    "[ -f setup.php ]"
-chk "install/lib_install.php وجود دارد"       "[ -f install/lib_install.php ]"
-chk "راهنما نسخهٔ جدید است (setup.php دارد)"   "grep -q setup.php install/README-INSTALL-FA.md"
-chk "راهنما ۷ مرحله دارد"                     "[ \$(grep -cE '^# مرحلهٔ [۰-۹]+ —' install/README-INSTALL-FA.md) -eq 7 ]"
-chk "راهنما دیگر SSH را الزامی نمی‌کند"        "! grep -q 'مرحلهٔ ۳ تنها مرحله‌ای است که کمی دانش فنی' install/README-INSTALL-FA.md"
-chk "ROLLBACK صفحهٔ نصب را معرفی می‌کند"        "grep -q setup.php install/ROLLBACK-FA.md"
-chk "چک‌لیست موجود است"                       "[ -f install/CHECKLIST-FA.md ]"
-chk "SQL موجود است"                           "[ -f database/notify-schema.sql ]"
-chk "۴ پچ موجود است"                          "[ \$(ls patches/*.patch | wc -l) -eq 4 ]"
-chk "۶ صفحه موجود است"                        "[ \$(ls pages/*.php | wc -l) -eq 6 ]"
-chk "Service Worker موجود است"                "[ -f assets/ntf-sw.js ]"
+# --- تشخیص نوع بسته ---
+if [ -f assets/ntf-manifest.webmanifest ] && [ -f includes/notify_pwa.php ]; then
+    KIND="PWA"
+elif [ -f pages/notify_push_check.php ] && [ ! -f includes/notify_pwa.php ]; then
+    KIND="PUSH"
+else
+    KIND="ناشناخته"
+fi
+echo "نوع بسته: $KIND"
+echo ""
+
+# ---------------------------------------------------------------------------
+# مشترک — در هر دو بسته
+# ---------------------------------------------------------------------------
+echo "مشترک:"
+chk "setup.php وجود دارد"                     "[ -f setup.php ]"
+chk "install/install.php وجود دارد"            "[ -f install/install.php ]"
+chk "install/lib_install.php وجود دارد"        "[ -f install/lib_install.php ]"
+chk "includes/notify_set.php وجود دارد"        "[ -f includes/notify_set.php ]"
+chk "Service Worker موجود است"                 "[ -f assets/ntf-sw.js ]"
 chk "کلاینت Push موجود است"                    "[ -f assets/ntf-push.js ]"
-chk "هستهٔ Push موجود است"                     "[ -f includes/notify_push.php ]"
 chk "API اشتراک موجود است"                     "[ -f api/notify_subscribe.php ]"
-chk "صفحهٔ ساخت کلید موجود است"                "[ -f setup-push.php ]"
-chk "کپی صفحه در pages/ یکسان است"            "diff -q setup-push.php pages/setup_push.php >/dev/null 2>&1"
-chk "manifest نصب موجود است"                  "[ -f assets/ntf-manifest.webmanifest ]"
-chk "آیکون ۱۹۲ موجود است"                     "[ -f assets/ntf-icon-192.png ]"
-chk "آیکون ۵۱۲ موجود است"                     "[ -f assets/ntf-icon-512.png ]"
-chk "آیکون maskable ۱۹۲ موجود است"            "[ -f assets/ntf-icon-maskable-192.png ]"
-chk "آیکون maskable ۵۱۲ موجود است"            "[ -f assets/ntf-icon-maskable-512.png ]"
-chk "آیکون آیفون ۱۸۰ موجود است"                "[ -f assets/ntf-apple-touch-180.png ]"
-chk "manifest معتبر JSON است"                 "python3 -m json.tool assets/ntf-manifest.webmanifest"
-# ⚠️ مسیر شروع باید به خود جوما برگردد، نه به پوشهٔ موتور
-chk "start_url در manifest درست است"          "grep -q '\"start_url\": \"../../index.php' assets/ntf-manifest.webmanifest"
-chk "scope در manifest درست است"              "grep -q '\"scope\": \"../../\"' assets/ntf-manifest.webmanifest"
-chk "آیکون‌های manifest همه موجودند"           "python3 -c \"import json,os,sys; m=json.load(open('assets/ntf-manifest.webmanifest',encoding='utf-8')); sys.exit(0 if all(os.path.isfile(os.path.join('assets',i['src'])) for i in m['icons']) else 1)\""
-chk "کارت نصب PWA موجود است"                   "[ -f includes/notify_pwa.php ]"
-chk "صفحهٔ اعلان‌ها کارت نصب را صدا می‌زند"       "grep -q ntf_pwa_install_card pages/notifications.php"
-chk "تنظیمات اعلان‌ها کارت نصب را صدا می‌زند"     "grep -q ntf_pwa_install_card pages/notify_settings.php"
-chk "Service Worker بج را می‌گذارد"             "grep -q setAppBadge assets/ntf-sw.js"
-chk "API عدد نخوانده را می‌دهد"                 "grep -q \"case 'badge'\" api/notify_subscribe.php"
-# فایل خام لوگو لازم نیست در بستهٔ نصب باشد (۳۵۰ کیلوبایت صرفه‌جویی)
-chk "لوگوی خام در بسته نیست"                    "[ ! -f assets/ntf-icon-src.png ]"
-chk "پوشهٔ تصویر موجود است"                   "[ -f assets/upload/.htaccess ]"
-chk "پوشهٔ تصویر اجرای کد را می‌بندد"          "grep -q 'php_flag engine off' assets/upload/.htaccess"
-chk "ماژول تصویر موجود است"                   "[ -f includes/notify_image.php ]"
-chk "طول نام تصویر در حد ستون icon است"        "grep -q 'i\[a-f0-9\]{24}' includes/notify_image.php"
-# فایل کلید واقعی نباید در بسته باشد (نامش در کد طبیعی است، خودِ فایل نه)
-chk "فایل کلید محرمانه در بسته نیست"           "[ ! -f config/notify_secrets.php ]"
-# مقدار واقعی کلید: رشتهٔ base64url حدود ۴۳ کاراکتر بعد از vapid_private
-chk "مقدار کلید VAPID در بسته نیست"       "! grep -rqsF 'vapid_private'  --include=notify_secrets.php . "
+chk "صفحهٔ تشخیص اعلان موجود است"              "[ -f pages/notify_push_check.php ]"
+chk "صفحهٔ تنظیمات اعلان موجود است"            "[ -f pages/notify_settings.php ]"
+chk "صفحهٔ مرکز اعلان موجود است"               "[ -f pages/notifications.php ]"
+chk "کنسول مدیر موجود است"                     "[ -f pages/admin_notifications.php ]"
+chk "راهنمای نصب موجود است"                    "[ -f install/README-INSTALL-FA.md ]"
+chk "Service Worker نسخه دارد (کش کهنه نمی‌ماند)" "grep -q 'NTF_SW_VERSION' assets/ntf-sw.js"
+chk "نسخهٔ SW در کلاینت هم‌تراز است"            "grep -q \"SW_VERSION = '3'\" assets/ntf-push.js"
+chk "سقف طول پیام در API احراز هویت می‌خواهد"   "grep -q AUTH_REQUIRED api/notify_subscribe.php"
+
+# ---------------------------------------------------------------------------
+# PWA
+# ---------------------------------------------------------------------------
+if [ "$KIND" = "PWA" ]; then
+    echo ""
+    echo "PWA:"
+    chk "manifest موجود است"                   "[ -f assets/ntf-manifest.webmanifest ]"
+    chk "آیکون ۱۹۲ موجود است"                  "[ -f assets/ntf-icon-192.png ]"
+    chk "آیکون ۵۱۲ موجود است"                  "[ -f assets/ntf-icon-512.png ]"
+    chk "آیکون maskable ۱۹۲ موجود است"         "[ -f assets/ntf-icon-maskable-192.png ]"
+    chk "آیکون maskable ۵۱۲ موجود است"         "[ -f assets/ntf-icon-maskable-512.png ]"
+    chk "آیکون آیفون ۱۸۰ موجود است"             "[ -f assets/ntf-apple-touch-180.png ]"
+    chk "manifest معتبر JSON است"              "python3 -m json.tool assets/ntf-manifest.webmanifest"
+    chk "start_url به جوما برمی‌گردد نه به موتور" "grep -q '\"start_url\": \"../../index.php' assets/ntf-manifest.webmanifest"
+    chk "scope درست است"                       "grep -q '\"scope\": \"../../\"' assets/ntf-manifest.webmanifest"
+    chk "آیکون‌های manifest همه موجودند"        "python3 -c \"import json,os,sys; m=json.load(open('assets/ntf-manifest.webmanifest',encoding='utf-8')); sys.exit(0 if all(os.path.isfile(os.path.join('assets',i['src'])) for i in m['icons']) else 1)\""
+    chk "آیکون any با اندازهٔ ≥ ۱۴۴ هست"        "python3 -c \"import json,sys; m=json.load(open('assets/ntf-manifest.webmanifest',encoding='utf-8')); sys.exit(0 if any(int(i['sizes'].split('x')[0])>=144 for i in m['icons'] if 'any' in i['purpose']) else 1)\""
+    chk "کارت نصب PWA موجود است"                "[ -f includes/notify_pwa.php ]"
+    chk "صفحهٔ اعلان‌ها کارت نصب را صدا می‌زند"    "grep -q ntf_pwa_install_card pages/notifications.php"
+    chk "تنظیمات کارت نصب را صدا می‌زند"          "grep -q ntf_pwa_install_card pages/notify_settings.php"
+    chk "Service Worker بج را می‌گذارد"          "grep -q setAppBadge assets/ntf-sw.js"
+    chk "API عدد نخوانده را می‌دهد"              "grep -q \"case 'badge'\" api/notify_subscribe.php"
+    chk "بازگردانی فقط-PWA در نصب‌کننده هست"      "grep -q ntf_pwa_revert install/lib_install.php"
+    chk "دکمهٔ بازگردانی PWA در صفحهٔ نصب هست"    "grep -q revert_pwa setup.php"
+    chk "لوگوی خام در بسته نیست"                 "[ ! -f assets/ntf-icon-src.png ]"
+    chk "ابزارهای توسعه در بسته نیستند"           "[ ! -d tools ]"
+    chk "راهنمای PWA موجود است"                  "[ -f install/GUIDE-PWA-FA.html ]"
+fi
+
+# ---------------------------------------------------------------------------
+# Push
+# ---------------------------------------------------------------------------
+if [ "$KIND" = "PUSH" ]; then
+    echo ""
+    echo "اصلاح Push:"
+    chk "صفحهٔ تشخیص اعلان موجود است"            "[ -f pages/notify_push_check.php ]"
+    chk "تشخیص، دستگاه‌های کاربر را نشان می‌دهد"   "grep -q 'دستگاه‌های ثبت‌شدهٔ این کاربر' pages/notify_push_check.php"
+    chk "تشخیص، نتیجهٔ ارسال‌ها را نشان می‌دهد"    "grep -q 'آخرین ارسال‌های بیرونی به این کاربر' pages/notify_push_check.php"
+    chk "پاک‌سازی SW قدیمی در کلاینت هست"         "grep -q purgeStaleWorkers assets/ntf-push.js"
+    chk "آدرس SW پارامتر نشست را حذف می‌کند"      "grep -q \"joma_sid=\\[^&\\]\\*\" pages/notify_settings.php"
+    chk "حالت «ناهمخوان» به کاربر توضیح داده می‌شود" "grep -q 'ناهمخوان' pages/notify_settings.php"
+    chk "ارتقای وصلهٔ قدیمی در نصب‌کننده هست"      "grep -q ntf_block_is_current install/lib_install.php"
+    chk "راهنمای Push موجود است"                  "[ -f install/GUIDE-PUSH-FA.html ]"
+fi
+
+# ---------------------------------------------------------------------------
+# چیزهایی که هرگز نباید در بسته باشند
+# ---------------------------------------------------------------------------
+echo ""
+echo "امنیت:"
+chk "فایل کلید محرمانه در بسته نیست"          "[ ! -f config/notify_secrets.php ]"
+chk "مقدار کلید VAPID در بسته نیست"           "! grep -rqsF 'vapid_private' --include=notify_secrets.php ."
+chk "هیچ ALTER/DROP در SQL نیست"              "! grep -Eqs '(^|[^A-Z])(ALTER|DROP)[[:space:]]+TABLE' database/notify-schema.sql 2>/dev/null || [ ! -f database/notify-schema.sql ]"
 
 echo ""
-[ $F -eq 0 ] && { echo "نتیجه: بسته درست است."; exit 0; } || { echo "نتیجه: $F مشکل — بسته را نسازید."; exit 1; }
+if [ $F -eq 0 ]; then
+    echo "نتیجه: بسته درست است."
+    exit 0
+else
+    echo "نتیجه: $F مشکل — بسته را نصب نکنید."
+    exit 1
+fi

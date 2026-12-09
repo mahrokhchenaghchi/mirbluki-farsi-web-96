@@ -123,6 +123,19 @@ if ($action !== '' && !$csrOk) {
         $rows = ntf_check_environment();
         $rows = array_merge($rows, ntf_install_run(null, true));
         $headline = 'بررسی انجام شد — هیچ فایلی تغییر نکرد';
+    } elseif ($action === 'revert_pwa') {
+        /*
+         * بازگردانی فقط مرحلهٔ PWA.
+         * Push، مرکز اعلان و دیتابیس لمس نمی‌شوند — این تفاوت اصلی این
+         * دکمه با «بازگشت کامل» است و دلیل وجودش هم همین است.
+         */
+        $rev = ntf_pwa_revert();
+        foreach ($rev as $line) {
+            $rows[] = ntf_row(strpos($line, 'دست‌نخورده') !== false ? 'info' : 'ok', $line);
+        }
+        $rows[] = ntf_row('warn', 'حالا یک بار جوما را در مرورگر باز کنید و صفحه را نوسازی کنید.');
+        $status = ntf_install_status();
+        $headline = 'مرحلهٔ PWA برداشته شد — بقیهٔ سیستم دست‌نخورده است';
     } elseif ($action === 'undo') {
         $restored = ntf_install_undo();
         if (!$restored) {
@@ -317,6 +330,21 @@ if (!function_exists('ntf_fa_num')) {
   <?php if ($status['has_backup']): ?>
   <div class="card">
     <h2>راه بازگشت</h2>
+
+    <h3 style="margin-top:0">الف) فقط مرحلهٔ PWA را بردار</h3>
+    <p class="sub">
+      اگر آیکون جغد، بج، یا کارت نصب را نمی‌خواهید، این دکمه فقط همان‌ها را
+      برمی‌دارد. <b>اشتراک‌های Push، پیام‌ها و دیتابیس دست‌نخورده می‌مانند.</b>
+    </p>
+    <form method="post" style="margin:12px 0 20px">
+      <input type="hidden" name="ntf_token" value="<?php echo h($token); ?>">
+      <button class="ghost" type="submit" name="ntf_action" value="revert_pwa"
+        onclick="return confirm('فقط آیکون‌ها، manifest و کارت نصب برداشته می‌شوند. اعلان و پیام‌ها دست نمی‌خورند. ادامه؟')">
+        برداشتن مرحلهٔ PWA (اعلان سالم می‌ماند)
+      </button>
+    </form>
+
+    <h3>ب) بازگشت کامل موتور اعلان</h3>
     <p class="sub">اگر خواستید همه‌چیز به حالت قبل برگردد، این دکمه فایل‌های اصلی را برمی‌گرداند.</p>
     <form method="post" style="margin:12px 0 0">
       <input type="hidden" name="ntf_token" value="<?php echo h($token); ?>">

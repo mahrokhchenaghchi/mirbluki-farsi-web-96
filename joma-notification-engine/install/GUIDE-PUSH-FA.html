@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>راهنمای نصب — اصلاح اعلان (Push)</title>
+<style>
+  body{font-family:Tahoma,"Iranian Sans",sans-serif;direction:rtl;line-height:2;
+       max-width:820px;margin:0 auto;padding:24px 18px;color:#1d2939;background:#fdfefb}
+  h1{font-size:22px;border-bottom:3px solid #b42318;padding-bottom:10px;margin-bottom:6px}
+  h2{font-size:17px;margin-top:34px;background:#fef3f2;padding:8px 12px;border-radius:8px;
+     border-right:4px solid #b42318}
+  h3{font-size:15px;margin-top:22px;color:#344054}
+  .sub{color:#667085;font-size:13px}
+  code{background:#f2f4f7;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;
+       direction:ltr;display:inline-block;font-size:13px}
+  pre{background:#f2f4f7;padding:12px;border-radius:8px;direction:ltr;text-align:left;
+      overflow-x:auto;font-size:12.5px}
+  .warn{background:#fffaeb;border:1px solid #fedf89;border-radius:8px;padding:12px 14px;margin:14px 0}
+  .good{background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:12px 14px;margin:14px 0}
+  .bad{background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:12px 14px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{border:1px solid #eaecf0;padding:8px 10px;text-align:right}
+  th{background:#f9fafb;font-weight:600}
+  ol,ul{padding-right:22px}
+  li{margin:6px 0}
+  .num{display:inline-block;background:#b42318;color:#fff;width:24px;height:24px;
+       border-radius:50%;text-align:center;line-height:24px;font-size:13px;font-weight:700;
+       margin-left:6px}
+  .step{border:1px solid #eaecf0;border-radius:10px;padding:14px 16px;margin:14px 0;background:#fff}
+</style>
+</head>
+<body>
+
+<h1>راهنمای نصب — اصلاح اعلان</h1>
+<p class="sub">بستهٔ <b>Push</b> · نسخهٔ ۲۵.۱ · فقط از پنل cPanel، بدون ترمینال و بدون SSH</p>
+
+<div class="bad">
+<b>این بسته را قبل از خواندن این جمله نصب نکنید:</b><br>
+این بسته یک اشکال واقعی را رفع می‌کند، ولی <b>من نتوانسته‌ام روی گوشی واقعی
+شما اثباتش کنم</b>. آخرین بار که گفتم «درست شد» و درست نشده بود، اشتباه از من بود.
+این بار صریح می‌گویم: <b>تا وقتی خودتان روی گوشی نبینید، این اصلاح «تأییدشده» نیست.</b>
+</div>
+
+<h2>این بسته چه چیزی را عوض می‌کند</h2>
+
+<table>
+<tr><th>اشکال</th><th>چه بود</th><th>چه شد</th></tr>
+<tr>
+  <td>آدرس Service Worker</td>
+  <td>شناسهٔ نشست در آدرس آن بود. هر ورود یک Service Worker تازه می‌ساخت و
+      اشتراک اعلان قبلی بی‌صاحب می‌ماند.</td>
+  <td>آدرس ثابت شد؛ دیگر به نشست وابسته نیست.</td>
+</tr>
+<tr>
+  <td>پاک‌سازی Service Workerهای قدیمی</td>
+  <td>هیچ‌وقت پاک نمی‌شدند؛ روی هم تلنبار می‌شدند.</td>
+  <td>قبل از ثبت نسخهٔ تازه، نسخه‌های معیوب پاک می‌شوند. <b>فقط</b> همان‌هایی که
+      در آدرسشان شناسهٔ نشست دارند.</td>
+</tr>
+<tr>
+  <td>صفحهٔ تشخیص</td>
+  <td>نبود — برای فهمیدن «چرا نرسید» باید حدس می‌زدیم.</td>
+  <td>صفحهٔ <code>?p=notify_push_check</code>: دستگاه‌های ثبت‌شدهٔ یک کاربر،
+      وضعیت هر کدام، و نتیجهٔ آخرین ارسال‌ها.</td>
+</tr>
+</table>
+
+<h2>پیش‌نیاز</h2>
+<ol>
+<li>وارد پنل cPanel.</li>
+<li>حساب مدیر جوما.</li>
+<li><b>پشتیبان از فایل‌ها.</b> File Manager ← پوشهٔ <code>joma</code> ← راست‌کلیک ←
+    <b>Compress</b> ← <code>Zip</code> ← <b>Compress File(s)</b>.</li>
+</ol>
+
+<h2>گام ۱ — آپلود</h2>
+<div class="step">
+<span class="num">۱</span> File Manager ← <code>public_html/joma/</code><br>
+<span class="num">۲</span> <b>Upload</b> ← فایل <code>joma-notification-push.zip</code><br>
+<span class="num">۳</span> منتظر پایان آپلود بمانید
+</div>
+
+<h2>گام ۲ — استخراج</h2>
+<div class="step">
+<span class="num">۱</span> راست‌کلیک روی ZIP ← <b>Extract</b><br>
+<span class="num">۲</span> مسیر: <code>/public_html/joma</code><br>
+<span class="num">۳</span> <b>Extract File(s)</b> ← اگر پرسید، <b>Overwrite</b>
+</div>
+
+<div class="good">
+<b>اگر بستهٔ PWA را هم نصب می‌کنید:</b> ترتیب مهم نیست. فایل‌های مشترک در هر دو بسته
+<b>دقیقاً یکسان</b> هستند. اگر یکی را بعد از دیگری نصب کنید، فایل مشترک با همان محتوا
+دوباره نوشته می‌شود — نه نسخهٔ قدیمی‌تر.
+</div>
+
+<h2>گام ۳ — صفحهٔ نصب</h2>
+<pre>https://joma.mirbolouki.com/joma/joma-notification-engine/setup.php</pre>
+<p>اول <b>«۱) بررسی کن»</b> را بزنید. هیچ چیزی تغییر نمی‌کند.
+سپس اگر وضعیت «آماده» بود، <b>«۲) نصب کن»</b> را بزنید.</p>
+
+<p>در پایان باید ببینید:</p>
+<pre>نصب انجام شد</pre>
+
+<h2>گام ۴ — صفحهٔ تشخیص</h2>
+<p>این تازه‌ترین ابزار است و مهم‌ترین بخش این بسته. آدرس:</p>
+<pre>https://joma.mirbolouki.com/index.php?p=notify_push_check</pre>
+
+<p>چهار بخش دارد:</p>
+<table>
+<tr><th>بخش</th><th>چه می‌گوید</th></tr>
+<tr><td>۱) وضعیت سرور</td><td>کلید اعلان، تعداد دستگاه‌های فعال، ساعات سکوت، وضعیت کرون</td></tr>
+<tr><td>۲) وضعیت همین دستگاه</td><td>آنچه مرورگر همین گوشی/کامپیوتر می‌بیند</td></tr>
+<tr><td>۲-ب) دستگاه‌های یک کاربر</td><td>هر دستگاه ثبت‌شده، وضعیت و آخرین تماس</td></tr>
+<tr><td>۲-ج) آخرین ارسال‌ها</td><td>نتیجهٔ هر ارسال: موفق، ناموفق، یا منقضی</td></tr>
+</table>
+
+<h2>گام ۵ — اثبات روی گوشی واقعی</h2>
+<p>این گام را <b>من نمی‌توانم</b> به‌جای شما انجام دهم. روی گوشی:</p>
+<ol>
+<li>جوما را باز کنید ← تنظیمات اعلان‌ها</li>
+<li>ببینید وضعیت چه می‌گوید:
+    <ul>
+      <li><b>«روشن است»</b> ← خوب است</li>
+      <li><b>«ناهمخوان»</b> ← دکمهٔ فعال‌کردن را بزنید</li>
+      <li><b>«خاموش است»</b> ← دکمهٔ فعال‌کردن را بزنید</li>
+    </ul>
+</li>
+<li>از کنسول اعلان یک پیام آزمایشی بفرستید</li>
+<li><b>جوما را کامل ببندید</b> (از فهرست اپ‌ها هم بیرونش بیندازید)</li>
+<li>منتظر اعلان بمانید</li>
+</ol>
+
+<div class="warn">
+<b>اگر نرسید، کاری که باید بکنید:</b> صفحهٔ تشخیص را باز کنید و بخش
+<b>«۲-ج) آخرین ارسال‌ها»</b> را ببینید.
+<ul>
+<li><b>موفق</b> ← سرور پیام را به گوگل داد؛ گوشی نگرفت (تنظیمات اندروید یا باتری)</li>
+<li><b>ناموفق</b> ← سرور نتوانست بفرستد؛ همان کد خطا را برایم بفرستید</li>
+<li><b>منقضی</b> ← اشتراک گوشی مرده است؛ باید یک بار «فعال‌کردن» را بزنید</li>
+</ul>
+</div>
+
+<h2>راه بازگشت</h2>
+<p>صفحهٔ نصب ← پایین صفحه ← <b>«ب) بازگشت کامل موتور»</b>.</p>
+<p>این همهٔ فایل‌های موتور را به حالت قبل برمی‌گرداند. <b>دیتابیس و اطلاعات
+کاربران دست‌نخورده می‌مانند</b> — نصب‌کننده هیچ SQL اجرا نمی‌کند.</p>
+
+<div class="good">
+<b>اگر فقط PWA را نصب کرده‌اید و می‌خواهید فقط آن را بردارید:</b>
+دکمهٔ <b>«الف) برداشتن مرحلهٔ PWA»</b> — این اصلاح Push را دست نمی‌زند.
+</div>
+
+<h2>اگر چیزی درست نشد</h2>
+<table>
+<tr><th>علامت</th><th>یعنی</th><th>چه کنید</th></tr>
+<tr><td>صفحهٔ نصب خطا داد</td><td>وصله روی یکی از فایل‌های جوما جا نیفتاد</td>
+    <td>هیچ دکمه‌ای نزنید. متن کامل خطا را بفرستید.</td></tr>
+<tr><td>صفحهٔ تشخیص باز نشد</td><td>نصب انجام نشده یا حساب مدیر نیست</td>
+    <td>گام ۳ را دوباره بررسی کنید</td></tr>
+<tr><td>اعلان هنوز نمی‌رسد</td><td>ممکن است اشکال جای دیگری باشد</td>
+    <td>بخش ۲-ج را ببینید و همان کد را بفرستید — نه حدس</td></tr>
+</table>
+
+<div class="bad">
+<b>هیچ‌وقت این کارها را نکنید:</b>
+<ul>
+<li>Service Worker را از تنظیمات مرورگر پاک نکنید — خود این بسته به‌موقع
+    نسخه‌های معیوب را پاک می‌کند</li>
+<li>دیتابیس را پاک یا از نو نصب نکنید</li>
+<li>اگر نصب خطا داد، ZIP قدیمی را دوباره استخراج نکنید تا من متن خطا را ببینم</li>
+</ul>
+</div>
+
+<h2>معیار پذیرش این بسته</h2>
+<ol>
+<li>صفحهٔ نصب بدون خطا کامل شود.</li>
+<li>صفحهٔ <code>?p=notify_push_check</code> باز شود و چهار بخش را نشان دهد.</li>
+<li>در تنظیمات اعلان‌ها، وضعیت دستگاه درست خوانده شود.</li>
+<li>اعلان روی گوشی واقعی برسد — <b>این یکی را فقط شما می‌توانید تأیید کنید.</b></li>
+<li>مرکز اعلان داخلی سالم بماند.</li>
+</ol>
+
+<p class="sub" style="margin-top:30px;border-top:1px solid #eaecf0;padding-top:14px">
+این راهنما بخشی از بستهٔ اصلاح Push است. اگر جایی با آنچه می‌بینید نمی‌خواند،
+متن دقیق آنچه دیده‌اید را بفرستید — نه حدس.
+</p>
+
+</body>
+</html>

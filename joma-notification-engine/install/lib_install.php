@@ -31,6 +31,13 @@ if (!defined('NTF_INSTALL_LIB')) {
  */
 define('NTF_MARK', 'JOMA-NTF-BEGIN');
 
+/*
+ * فهرست فایل‌های هر بسته (Push / PWA) و شناسهٔ محتوای هر فایل.
+ * نصب‌کننده با همین شناسه می‌فهمد فایل را قبلاً کدام بسته نوشته و
+ * نصب دوباره کاری می‌کند یا نه.
+ */
+require_once dirname(__DIR__) . '/includes/notify_set.php';
+
 /**
  * مسیرهای پروژه را از محل همین فایل حساب می‌کند.
  * این فایل در: <joma>/joma-notification-engine/install/lib_install.php
@@ -684,6 +691,96 @@ function ntf_install_undo($root = null, $quiet = false)
         }
     }
     return $restored;
+}
+
+/**
+ * بازگردانی **فقط مرحلهٔ PWA** — بدون دست‌زدن به Push، پیام‌ها یا دیتابیس.
+ * =====================================================================
+ * چرا این تابع لازم بود:
+ *   `ntf_install_undo()` همهٔ فایل‌های پشتیبان را برمی‌گرداند — یعنی هم
+ *   اصلاح Push و هم PWA. مالک پروژه صریح خواست: «بازگردانی PWA نباید
+ *   اشتراک‌های Push، پیام‌ها یا دیتابیس کاربران را حذف کند».
+ *
+ * چه کاری می‌کند و چه کاری نمی‌کند:
+ *   ✅ فایل‌های اختصاصی PWA را حذف می‌کند (manifest، آیکون‌ها، notify_pwa)
+ *   ✅ بلوک PATCH-7 را در includes/layout.php به نسخهٔ قبلی برمی‌گرداند
+ *   ✅ فایل‌های مشترک را **دست نمی‌زند** (Push همچنان سالم می‌ماند)
+ *   ✅ یک نسخهٔ پشتیبان کنار می‌گذارد تا بشود دوباره PWA را نصب کرد
+ *   ❌ هیچ جدولی را لمس نمی‌کند · هیچ SQL اجرا نمی‌کند
+ *   ❌ فایل‌های ریشه (ntf-sw.js / ntf-push.js) را حذف نمی‌کند
+ *      چون Service Worker هستند و حذفشان اعلان دستگاه‌ها را می‌شکند
+ *
+ * @param string|null $root
+ * @return array فهرست کارهایی که انجام شد
+ */
+function ntf_pwa_revert($root = null)
+{
+    $p = ntf_paths($root);
+    $done = array();
+
+    /* ---- ۱) بلوک layout.php ---- */
+    $layout = $p['root'] . '/includes/layout.php';
+    if (is_file($layout)) {
+        $src = (string) @file_get_contents($layout);
+        if (strpos($src, NTF_MARK . ' — PATCH-7') !== false) {
+            $bStart = strpos($src, NTF_MARK . ' — PATCH-7');
+            // شروع بلوک: ابتدای همان خط (شامل فاصله‌های تودرتو)
+            $lineStart = strrpos(substr($src, 0, $bStart), "\n");
+            $lineStart = ($lineStart === false) ? 0 : $lineStart + 1;
+            $bEnd = strpos($src, '// JOMA-NTF-END', $bStart);
+            if ($bEnd !== false) {
+                $bEnd += strlen('// JOMA-NTF-END');
+                // تا انتهای همان خط
+                $nl = strpos($src, "\n", $bEnd);
+                if ($nl !== false) $bEnd = $nl + 1;
+
+                // پشتیبان کنار گذاشته می‌شود تا بشود دوباره نصب کرد
+                $keep = $p['engine'] . '/_pwa-revert/layout.block.txt';
+                if (!is_dir(dirname($keep))) @mkdir(dirname($keep), 0775, true);
+                @file_put_contents($keep, substr($src, $lineStart, $bEnd - $lineStart));
+
+                $out = substr($src, 0, $lineStart) . substr($src, $bEnd);
+                if (@file_put_contents($layout, $out) !== false) {
+                    $done[] = 'includes/layout.php — بلوک PATCH-7 برداشته شد';
+                }
+            }
+        }
+    }
+
+    /* ---- ۲) فایل‌های اختصاصی PWA ---- */
+    $only = array(
+        'includes/notify_pwa.php',
+        'assets/ntf-manifest.webmanifest',
+        'assets/ntf-icon-maskable-192.png',
+        'assets/ntf-icon-maskable-512.png',
+        'assets/ntf-apple-touch-180.png',
+    );
+    foreach ($only as $rel) {
+        $f = $p['engine'] . '/' . $rel;
+        if (is_file($f)) {
+            // بکاپ کنار، بعد حذف
+            $keep = $p['engine'] . '/_pwa-revert/' . str_replace('/', '__', $rel);
+            if (!is_dir(dirname($keep))) @mkdir(dirname($keep), 0775, true);
+            @copy($f, $keep);
+            if (@unlink($f)) $done[] = $rel . ' — حذف شد';
+        }
+    }
+
+    /*
+     * ---- ۳) آیکون‌های قدیمی برمی‌گردند، نه حذف ----
+     * ntf-icon-192.png و ntf-icon-512.png از فاز ۲ وجود داشتند و فقط
+     * محتوایشان عوض شد. پشتیبان نسخهٔ قبلی در _install-backup هست.
+     * این‌جا دست نمی‌زنیم — حذفشان کارت اعلان فاز ۲ را می‌شکند.
+     */
+    $done[] = 'assets/ntf-icon-192.png و ntf-icon-512.png — دست‌نخورده (فاز ۲ به آن‌ها نیاز دارد)';
+
+    /* ---- ۴) صریحاً: چیزهایی که لمس نشدند ---- */
+    $done[] = 'اشتراک‌های Push — دست‌نخورده';
+    $done[] = 'جدول‌های دیتابیس — دست‌نخورده';
+    $done[] = 'پیام‌ها و اعلان‌های درون‌برنامه‌ای — دست‌نخورده';
+    $done[] = 'فایل‌های ریشه (ntf-sw.js / ntf-push.js) — دست‌نخورده';
+
+    return $done;
 }
 
 /**

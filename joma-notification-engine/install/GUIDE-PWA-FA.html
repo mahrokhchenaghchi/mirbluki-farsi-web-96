@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>راهنمای نصب — آیکون جوما، بج و کارت نصب (PWA)</title>
+<style>
+  body{font-family:Tahoma,"Iranian Sans",sans-serif;direction:rtl;line-height:2;
+       max-width:820px;margin:0 auto;padding:24px 18px;color:#1d2939;background:#fdfefb}
+  h1{font-size:22px;border-bottom:3px solid #1f6feb;padding-bottom:10px;margin-bottom:6px}
+  h2{font-size:17px;margin-top:34px;background:#eef4ff;padding:8px 12px;border-radius:8px;
+     border-right:4px solid #1f6feb}
+  h3{font-size:15px;margin-top:22px;color:#344054}
+  .sub{color:#667085;font-size:13px}
+  code{background:#f2f4f7;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;
+       direction:ltr;display:inline-block;font-size:13px}
+  pre{background:#f2f4f7;padding:12px;border-radius:8px;direction:ltr;text-align:left;
+      overflow-x:auto;font-size:12.5px}
+  .warn{background:#fffaeb;border:1px solid #fedf89;border-radius:8px;padding:12px 14px;margin:14px 0}
+  .good{background:#ecfdf3;border:1px solid #abefc6;border-radius:8px;padding:12px 14px;margin:14px 0}
+  .bad{background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:12px 14px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{border:1px solid #eaecf0;padding:8px 10px;text-align:right}
+  th{background:#f9fafb;font-weight:600}
+  ol,ul{padding-right:22px}
+  li{margin:6px 0}
+  .num{display:inline-block;background:#1f6feb;color:#fff;width:24px;height:24px;
+       border-radius:50%;text-align:center;line-height:24px;font-size:13px;font-weight:700;
+       margin-left:6px}
+  .step{border:1px solid #eaecf0;border-radius:10px;padding:14px 16px;margin:14px 0;background:#fff}
+  .kbd{background:#fff;border:1px solid #d0d5dd;border-radius:5px;padding:1px 7px;
+       font-size:12.5px;box-shadow:0 1px 0 #d0d5dd}
+</style>
+</head>
+<body>
+
+<h1>راهنمای نصب — آیکون جوما، بج و کارت نصب</h1>
+<p class="sub">بستهٔ <b>PWA</b> · نسخهٔ ۲۵.۱ · فقط از پنل cPanel، بدون ترمینال و بدون SSH</p>
+
+<div class="warn">
+<b>قبل از هر کاری، این را بدانید:</b><br>
+این بسته اعلان‌های فعلی را <b>تغییر نمی‌دهد</b>. اگر وسط کار پشیمان شدید، یک دکمه
+در همان صفحهٔ نصب هست که فقط همین مرحله را برمی‌دارد — <b>بدون دست‌زدن به اعلان‌ها،
+پیام‌ها یا دیتابیس</b>.
+</div>
+
+<h2>این بسته چه چیزی اضافه می‌کند</h2>
+
+<table>
+<tr><th>چه چیزی</th><th>قبل</th><th>بعد</th></tr>
+<tr><td>آیکون جوما روی گوشی</td><td>دایرهٔ آبی ساده</td><td>لوگوی جغد با عینک</td></tr>
+<tr><td>لمس آیکون</td><td>به صفحهٔ ناموجود می‌رفت</td><td>به مرکز اعلان جوما باز می‌شود</td></tr>
+<tr><td>کارت «نصب روی صفحهٔ اصلی»</td><td>نبود — کاربر باید حدس می‌زد</td><td>در تنظیمات و مرکز اعلان، با راهنمای هر دستگاه</td></tr>
+<tr><td>بج روی آیکون</td><td>نبود</td><td>عدد/نقطهٔ پیام‌های نخوانده</td></tr>
+</table>
+
+<div class="good">
+<b>بج چه کاری می‌کند و چه کاری نمی‌کند — صادقانه:</b>
+<ul>
+<li><b>ویندوز و مک</b> (کروم یا اج): <b>عدد</b> نشان داده می‌شود.</li>
+<li><b>اندروید</b>: فقط <b>نقطه</b>. این محدودیت خود اندروید است، نه کد ما — اندروید
+اجازهٔ بج عددی به وب‌سایت‌ها نمی‌دهد.</li>
+<li><b>آیفون</b>: <b>پشتیبانی نمی‌شود</b>. هیچ کاری نمی‌شود کرد؛ نه خطا می‌دهد نه چیزی خراب می‌کند.</li>
+<li>بج <b>جای اعلان را نمی‌گیرد</b>. اعلان بیرونی و مرکز اعلان مثل قبل کار می‌کنند.
+اگر بج نتواند خودش را به‌روز کند، هیچ چیزی متوقف نمی‌شود.</li>
+</ul>
+</div>
+
+<h2>پیش‌نیاز — سه چیز</h2>
+<ol>
+<li>وارد پنل cPanel شده باشید.</li>
+<li>حساب مدیر جوما را داشته باشید (باید بتوانید به کنسول اعلان بروید).</li>
+<li>یک نسخهٔ پشتیبان از فایل‌های جوما. اگر ندارید، <b>اول</b> بگیرید:
+    File Manager ← پوشهٔ <code>joma</code> ← راست‌کلیک ← <b>Compress</b> ←
+    فرمت <code>Zip</code> ← <b>Compress File(s)</b>.</li>
+</ol>
+
+<h2>گام ۱ — فایل بسته را آپلود کنید</h2>
+<div class="step">
+<span class="num">۱</span> pنل cPanel ← <b>File Manager</b><br>
+<span class="num">۲</span> به پوشهٔ <code>public_html/joma/</code> بروید<br>
+<span class="num">۳</span> دکمهٔ <b>Upload</b> (بالا سمت راست) را بزنید<br>
+<span class="num">۴</span> فایل <code>joma-notification-pwa.zip</code> را انتخاب کنید<br>
+<span class="num">۵</span> صبر کنید تا نوار آپلود تمام شود، بعد <b>Go Back to ...</b>
+</div>
+
+<h2>گام ۲ — استخراج (Extract)</h2>
+<div class="step">
+<span class="num">۱</span> روی فایل ZIP راست‌کلیک کنید<br>
+<span class="num">۲</span> <b>Extract</b> را بزنید<br>
+<span class="num">۳</span> در کادر مسیر، همان مسیر فعلی باشد: <code>/public_html/joma</code><br>
+<span class="num">۴</span> <b>Extract File(s)</b> را بزنید<br>
+<span class="num">۵</span> اگر پرسید «فایل‌ها وجود دارند، جای‌گزین شوند؟» ← <b>بله / Overwrite</b>
+</div>
+
+<div class="warn">
+<b>فایل ZIP را پاک نکنید تا آخر کار.</b> بعد از موفقیت می‌توانید پاکش کنید.
+</div>
+
+<h2>گام ۳ — صفحهٔ نصب را باز کنید</h2>
+<p>در مرورگر این آدرس را بزنید (به‌جای <code>دامنه</code> دامنهٔ خودتان):</p>
+<pre>https://joma.mirbolouki.com/joma/joma-notification-engine/setup.php</pre>
+
+<div class="bad">
+<b>اگر صفحهٔ سفید یا «دسترسی ندارید» دیدید:</b> با حساب <b>مدیر</b> وارد جوما نشده‌اید.
+اول در جوما وارد شوید، بعد این آدرس را دوباره باز کنید.
+</div>
+
+<h2>گام ۴ — اول «بررسی» را بزنید</h2>
+<p>روی دکمهٔ <b>«۱) بررسی کن (بدون تغییر)»</b> کلیک کنید. <b>هیچ فایلی تغییر نمی‌کند.</b></p>
+
+<p>در فهرست نتیجه، این خط را پیدا کنید:</p>
+<pre>includes/layout.php — آمادهٔ به‌روزرسانی: افزودن manifest ...</pre>
+
+<table>
+<tr><th>چه دیدید</th><th>یعنی</th><th>چه کنید</th></tr>
+<tr><td><b>آمادهٔ به‌روزرسانی</b></td><td>وصلهٔ قدیمی روی سایت است</td><td>برو گام ۵</td></tr>
+<tr><td><b>قبلاً انجام شده</b></td><td>سایت شما از قبل به‌روز است</td><td>گام ۵ را رد کنید، برو گام ۶</td></tr>
+<tr><td><b>خطا</b> یا فایل مفقود</td><td>نسخهٔ جوما با این بسته نمی‌خواند</td><td>هیچ دکمه‌ای نزنید — همین‌جا بمانید</td></tr>
+</table>
+
+<h2>گام ۵ — «نصب» را بزنید</h2>
+<div class="step">
+دکمهٔ <b>«۲) نصب کن»</b> را بزنید. یک پیام تأیید می‌آید؛ بخوانید و تأیید کنید.<br><br>
+<b>چه اتفاقی می‌افتد:</b> از هر فایلی که تغییر می‌کند، اول یک پشتیبان در
+<code>joma-notification-engine/_install-backup/</code> گذاشته می‌شود. اگر بررسی
+نحو بعد از تغییر شکست بخورد، نصب‌کننده <b>خودش همه‌چیز را برمی‌گرداند</b>.
+</div>
+
+<p>در پایان باید ببینید:</p>
+<pre>نصب انجام شد</pre>
+
+<h2>گام ۶ — سه چیز را با چشم خودتان ببینید</h2>
+
+<h3>۱) کارت نصب</h3>
+<p>به <code>index.php?p=notify_settings</code> بروید. پایین صفحه باید کارتی با
+عنوان <b>«جوما روی صفحهٔ اصلی گوشی»</b> باشد، با دکمه یا راهنما.</p>
+<p class="sub">اگر این کارت را دیدید، نصب موفق بوده. همین یک چیز کافی است.</p>
+
+<h3>۲) آیکون در کد صفحه</h3>
+<p>در مرورگر، روی صفحه راست‌کلیک ← <b>View page source</b>.
+در بخش <code>&lt;head&gt;</code> باید این‌ها را ببینید:</p>
+<pre>&lt;link rel="manifest" href="/joma/joma-notification-engine/assets/ntf-manifest.webmanifest"&gt;
+&lt;link rel="apple-touch-icon" sizes="180x180" href="...ntf-apple-touch-180.png"&gt;</pre>
+<p class="sub">اگر به‌جای خط دوم، <code>ntf-icon-192.png</code> دیدید، یعنی گام ۵
+انجام نشده است.</p>
+
+<h3>۳) اعلان سالم است</h3>
+<p>به <code>index.php?p=admin_notifications</code> بروید و یک بار
+<b>«اجرای دستی صف»</b> را بزنید. باید همان پیامی را ببینید که قبلاً می‌دیدید
+(مثلاً <code>worker: پردازش ... ارسال ...</code>).</p>
+
+<h2>گام ۷ — روی گوشی نصب کنید</h2>
+
+<h3>اندروید (کروم)</h3>
+<ol>
+<li>جوما را در کروم باز کنید</li>
+<li>منوی سه‌نقطه (⋮) ← <b>Add to Home screen</b> یا <b>Install app</b></li>
+<li><b>Install</b> را بزنید</li>
+<li>آیکون جغد روی صفحهٔ اصلی ظاهر می‌شود</li>
+</ol>
+
+<h3>آیفون (باید Safari باشد)</h3>
+<ol>
+<li>جوما را در <b>Safari</b> باز کنید — نه کروم</li>
+<li>دکمهٔ <b>Share</b> (مربع با فلش رو به بالا)</li>
+<li><b>Add to Home Screen</b> ← <b>Add</b></li>
+<li>جوما را از <b>آیکون صفحهٔ اصلی</b> باز کنید (نه از Safari)</li>
+</ol>
+
+<div class="warn">
+<b>نکتهٔ آیفون:</b> اعلان بیرونی در آیفون <b>فقط</b> وقتی کار می‌کند که جوما از
+آیکون صفحهٔ اصلی باز شده باشد. این محدودیت خود اپل است.
+</div>
+
+<h3>کامپیوتر (کروم / اج)</h3>
+<ol>
+<li>جوما را باز کنید</li>
+<li>در نوار آدرس، سمت راست، آیکون <b>نصب</b> (⊕) را بزنید — یا منوی مرورگر ← <b>Install</b></li>
+</ol>
+
+<h2>راه بازگشت — فقط همین مرحله</h2>
+<p>صفحهٔ نصب (<code>setup.php</code>) را باز کنید. پایین صفحه دو دکمه هست:</p>
+
+<table>
+<tr><th>دکمه</th><th>چه کاری می‌کند</th></tr>
+<tr>
+  <td><b>الف) برداشتن مرحلهٔ PWA</b></td>
+  <td>آیکون‌ها، manifest، کارت نصب و بج برداشته می‌شوند.
+      <b>اعلان، پیام‌ها و دیتابیس دست‌نخورده می‌مانند.</b></td>
+</tr>
+<tr>
+  <td><b>ب) بازگشت کامل موتور</b></td>
+  <td>همه‌چیز به حالت قبل از نصب موتور برمی‌گردد — اعلان هم.</td>
+</tr>
+</table>
+
+<div class="good">
+<b>آنچه بازگردانی PWA هرگز لمس نمی‌کند:</b>
+<ul>
+<li>جدول‌های دیتابیس — هیچ SQL اجرا نمی‌شود</li>
+<li>اشتراک‌های Push دستگاه‌های کاربران</li>
+<li>پیام‌ها و اعلان‌های درون‌برنامه‌ای</li>
+<li>فایل‌های <code>ntf-sw.js</code> و <code>ntf-push.js</code> در ریشهٔ جوما</li>
+</ul>
+</div>
+
+<h2>اگر چیزی درست نشد</h2>
+
+<table>
+<tr><th>علامت</th><th>علت</th><th>راه‌حل</th></tr>
+<tr>
+  <td>کارت نصب نیست</td>
+  <td>ZIP در پوشهٔ درست استخراج نشده، یا Overwrite زده نشده</td>
+  <td>گام ۲ را دوباره انجام دهید، دقت کنید مسیر <code>/public_html/joma</code> باشد</td>
+</tr>
+<tr>
+  <td>آیکون هنوز دایرهٔ آبی است</td>
+  <td>مرورگر آیکون قدیمی را کش کرده</td>
+  <td>جوما را از صفحهٔ اصلی <b>حذف</b> کنید و دوباره نصب کنید. صبر کنید چند دقیقه.</td>
+</tr>
+<tr>
+  <td>صفحهٔ نصب خطا داد</td>
+  <td>وصله روی layout.php جا نیفتاد</td>
+  <td><b>هیچ دکمه‌ای نزنید.</b> به من بگویید متن کامل خطا را — بدون دست‌زدن به چیزی</td>
+</tr>
+<tr>
+  <td>اعلان قطع شد</td>
+  <td>این بسته اعلان را تغییر نمی‌دهد، پس نباید رخ دهد</td>
+  <td>دکمهٔ «برداشتن مرحلهٔ PWA» را بزنید. اگر درست نشد، خبر بدهید.</td>
+</tr>
+</table>
+
+<div class="bad">
+<b>هیچ‌وقت این کارها را نکنید:</b>
+<ul>
+<li>Service Worker را از تنظیمات مرورگر پاک نکنید — این کار اشتراک اعلان را از بین می‌برد</li>
+<li>دیتابیس را پاک یا دوباره نصب نکنید</li>
+<li>پوشهٔ <code>joma-notification-engine</code> را قبل از بازگردانی حذف نکنید</li>
+</ul>
+</div>
+
+<h2>معیار پذیرش — این شش چیز باید برقرار باشند</h2>
+<ol>
+<li>کارت <b>«جوما روی صفحهٔ اصلی گوشی»</b> در تنظیمات اعلان‌ها دیده می‌شود.</li>
+<li>جوما روی صفحهٔ اصلی گوشی نصب می‌شود.</li>
+<li>آیکون <b>جغد</b> است، نه دایرهٔ آبی.</li>
+<li>لمس آیکون، جوما را به <b>مرکز اعلان</b> باز می‌کند — نه صفحهٔ خطا.</li>
+<li>بج روی مرورگرهای پشتیبانی‌شده به‌روز می‌شود <span class="sub">(اندروید فقط نقطه، آیفون پشتیبانی نمی‌شود)</span>.</li>
+<li>اعلان و مرکز اعلان مثل قبل کار می‌کنند.</li>
+</ol>
+
+<p class="sub" style="margin-top:30px;border-top:1px solid #eaecf0;padding-top:14px">
+این راهنما بخشی از بستهٔ PWA است. اگر جایی با آنچه می‌بینید نمی‌خواند، به جای حدس زدن،
+متن دقیق آنچه دیده‌اید را بفرستید.
+</p>
+
+</body>
+</html>
