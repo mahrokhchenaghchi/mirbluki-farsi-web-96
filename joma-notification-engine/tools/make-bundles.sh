@@ -26,7 +26,7 @@ REPO="$(cd "$ENGINE/.." && pwd)"
 OUT="$REPO/public"
 
 echo "۰) پیش‌نیازها:"
-for g in install/GUIDE-PUSH-FA.html install/GUIDE-PWA-FA.html install/REPORT-PHASE25-FA.txt; do
+for g in install/GUIDE-PWA-FA.html install/GUIDE-PWA-INSTALL-FA.txt install/REPORT-PHASE25-FA.txt; do
     if [ -f "$ENGINE/$g" ]; then echo "   ✓ $g"; else echo "   ✗ $g مفقود — ساخت متوقف شد"; exit 1; fi
 done
 
@@ -89,6 +89,8 @@ build() {
     cp "$ENGINE/install/GUIDE-$label-FA.html" "$stage/joma-notification-engine/" 2>/dev/null || true
     # گزارش متنی — در ریشه، برای مدیر ارشد (مالک: گزارش‌ها متنی باشند، نه HTML)
     cp "$ENGINE/install/REPORT-PHASE25-FA.txt" "$stage/joma-notification-engine/" 2>/dev/null || true
+    # راهنمای قدم‌به‌قدم (متنی) — برای پوشهٔ install/ تا آدرس‌ها ثابت بمانند
+    cp "$ENGINE/install/GUIDE-$label-INSTALL-FA.txt" "$stage/joma-notification-engine/" 2>/dev/null || true
 
     local zip="$OUT/$name"
     rm -f "$zip"
