@@ -117,6 +117,105 @@ joma_header('تشخیص اعلان', array(
 
 <!-- ==================== ارسال‌های اخیر ==================== -->
 <div class="card">
+<?php
+/*
+ * ⚠️ دلیل وجود این بلوک (اندازه‌گیری، نه حدس):
+ * گزارش مالک: «روی لپ‌تاپ پیام با عکس رسید، روی گوشی اندروید نرسید».
+ * برای پاسخ دادن به این «چرا»، باید دیده شود که گوشی در سرور ثبت است یا نه.
+ * این بلوک فقط می‌خواند: هر دستگاه، وضعیت، آخرین تماس، و نتیجهٔ آخرین
+ * ارسال بیرونی به همان کاربر. هیچ دکمه‌ای اینجا چیزی را تغییر نمی‌دهد.
+ */
+$ntfDiagUid = isset($_GET['uid']) ? (int) $_GET['uid'] : (int) $u['id'];
+if ($ntfDiagUid <= 0) $ntfDiagUid = (int) $u['id'];
+
+$ntfDiagDevices = array();
+$ntfDiagWho = '';
+try {
+    $ntfDiagWhoRow = joma_query_one(
+        'SELECT id, username, first_name, last_name FROM joma_users WHERE id = ?',
+        'i', array($ntfDiagUid));
+    if ($ntfDiagWhoRow) {
+        $ntfDiagWho = trim((string) $ntfDiagWhoRow['first_name'] . ' '
+            . (string) $ntfDiagWhoRow['last_name']);
+        if ($ntfDiagWho === '') $ntfDiagWho = (string) $ntfDiagWhoRow['username'];
+    }
+    $ntfDiagDevices = joma_query(
+        "SELECT id, device_label, user_agent, status, fail_count,
+                created_at, last_seen_at, revoked_at
+           FROM joma_ntf_subscriptions
+          WHERE user_id = ?
+          ORDER BY COALESCE(last_seen_at, created_at) DESC
+          LIMIT 20", 'i', array($ntfDiagUid));
+    if (!is_array($ntfDiagDevices)) $ntfDiagDevices = array();
+} catch (Throwable $e) { $ntfDiagDevices = array(); }
+
+// آخرین نتایج ارسال بیرونی به همین کاربر (برای دیدن اینکه گوشی جواب داد یا نه)
+$ntfDiagDeliv = array();
+try {
+    $ntfDiagDeliv = joma_query(
+        "SELECT result, http_code, error, created_at
+           FROM joma_ntf_deliveries
+          WHERE channel = 'push' AND user_id = ?
+          ORDER BY id DESC LIMIT 12", 'i', array($ntfDiagUid));
+    if (!is_array($ntfDiagDeliv)) $ntfDiagDeliv = array();
+} catch (Throwable $e) { $ntfDiagDeliv = array(); }
+?>
+  <div class="k">۲-ب) دستگاه‌های ثبت‌شدهٔ این کاربر</div>
+  <p style="margin:6px 0 10px;opacity:.8;line-height:1.9">
+    کاربر: <b><?php echo e($ntfDiagWho !== '' ? $ntfDiagWho : ('#' . $ntfDiagUid)); ?></b>
+    · برای دیدن کاربر دیگر، به آدرس <code>&amp;uid=شناسه</code> اضافه کن.
+    <br>اگر گوشی در این فهرست <b>نیست</b>، یعنی سرور آن را نمی‌شناسد و ارسال به آن
+    ممکن نیست — نه اینکه تصویر خراب باشد.
+  </p>
+  <?php if (empty($ntfDiagDevices)): ?>
+    <div class="row"><span>هیچ دستگاهی برای این کاربر ثبت نیست</span><b style="color:#b42318">✗</b></div>
+  <?php else: ?>
+  <table style="width:100%;border-collapse:collapse;font-size:13px">
+    <tr style="opacity:.65;text-align:right">
+      <th style="padding:4px">#</th><th style="padding:4px">دستگاه</th>
+      <th style="padding:4px">وضعیت</th><th style="padding:4px">آخرین تماس</th>
+      <th style="padding:4px">خطا</th>
+    </tr>
+    <?php foreach ($ntfDiagDevices as $dv):
+        $isAct = ((string) $dv['status'] === 'ACTIVE');
+        $lab = (string) $dv['device_label'];
+        if ($lab === '') $lab = ntf_clip((string) $dv['user_agent'], 48);
+    ?>
+    <tr style="border-top:1px solid rgba(0,0,0,.08)">
+      <td style="padding:4px"><?php echo (int) $dv['id']; ?></td>
+      <td style="padding:4px"><?php echo e($lab !== '' ? $lab : 'ناشناس'); ?></td>
+      <td style="padding:4px;color:<?php echo $isAct ? '#067647' : '#b42318'; ?>">
+        <?php echo $isAct ? 'فعال' : 'لغوشده'; ?>
+      </td>
+      <td style="padding:4px"><?php echo e((string) ($dv['last_seen_at'] ? $dv['last_seen_at'] : $dv['created_at'])); ?></td>
+      <td style="padding:4px"><?php echo (int) $dv['fail_count']; ?></td>
+    </tr>
+    <?php endforeach; ?>
+  </table>
+  <?php endif; ?>
+
+  <div class="k" style="margin-top:16px">۲-ج) آخرین ارسال‌های بیرونی به این کاربر</div>
+  <?php if (empty($ntfDiagDeliv)): ?>
+    <div class="row"><span>هیچ ارسال بیرونی برای این کاربر ثبت نشده</span><b>—</b></div>
+  <?php else: ?>
+  <table style="width:100%;border-collapse:collapse;font-size:13px">
+    <tr style="opacity:.65;text-align:right">
+      <th style="padding:4px">زمان</th><th style="padding:4px">نتیجه</th>
+      <th style="padding:4px">HTTP</th><th style="padding:4px">خطا</th>
+    </tr>
+    <?php foreach ($ntfDiagDeliv as $dl): ?>
+    <tr style="border-top:1px solid rgba(0,0,0,.08)">
+      <td style="padding:4px"><?php echo e((string) $dl['created_at']); ?></td>
+      <td style="padding:4px;color:<?php echo ((string) $dl['result'] === 'OK') ? '#067647' : '#b42318'; ?>">
+        <?php echo e((string) $dl['result']); ?>
+      </td>
+      <td style="padding:4px"><?php echo (int) $dl['http_code']; ?></td>
+      <td style="padding:4px"><?php echo e(ntf_clip((string) $dl['error'], 60)); ?></td>
+    </tr>
+    <?php endforeach; ?>
+  </table>
+  <?php endif; ?>
+
   <div class="k">۳) آخرین ارسال‌های بیرونی شما</div>
   <?php if (empty($lastDeliver)) { ?>
     <p class="tiny" style="margin-top:8px">هنوز هیچ ارسال بیرونی برای شما ثبت نشده است.</p>
