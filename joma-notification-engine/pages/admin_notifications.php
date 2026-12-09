@@ -299,7 +299,10 @@ $showToken = isset($GLOBALS['__ntf_show_token']) ? (string) $GLOBALS['__ntf_show
       <div class="row"><span>در صف</span><b><?php echo (int) $stats['queued']; ?></b></div>
       <div class="row"><span>خوانده‌نشده (کل)</span><b><?php echo (int) $stats['unread_total']; ?></b></div>
       <div class="row"><span>نرخ بی‌توجهی ۳۰ روز</span><b><?php echo (int) $stats['ignore_rate']; ?>%</b></div>
-      <div class="row"><span>دستگاه‌های دارای اعلان</span><b><?php echo (int) $stats['push_devices']; ?></b></div>
+      <div class="row"><span>دستگاه‌های دارای اعلان</span>
+        <b><?php echo (int) $stats['push_devices']; ?></b>
+        <a href="<?php echo e(joma_url('index.php?p=notify_push_check')); ?>"
+           class="tiny" style="margin-right:6px">جزئیات هر دستگاه</a></div>
       <div class="row"><span>کاربران دارای اعلان</span><b><?php echo (int) $stats['push_users']; ?></b></div>
       <div class="row"><span>ارسال بیرونی موفق امروز</span><b><?php echo (int) $stats['push_ok_today']; ?></b></div>
       <?php if ((int) $stats['push_fail_today'] > 0) { ?>
