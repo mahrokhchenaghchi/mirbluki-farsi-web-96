@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش اقدامات — موتور اعلان جوما</title>
+<style>
+  body{font-family:Tahoma,"Segoe UI",sans-serif;background:#f6f7f9;color:#1c2430;
+       line-height:2;margin:0;padding:28px 16px}
+  .wrap{max-width:860px;margin:0 auto}
+  .card{background:#fff;border:1px solid #e2e7ee;border-radius:14px;padding:22px 20px;
+        margin-bottom:16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  h1{font-size:21px;margin:0 0 4px}
+  h2{font-size:16px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #eef2f7}
+  .sub{color:#5c6b7e;font-size:13px;margin:0}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13.5px}
+  th,td{padding:9px 10px;border-bottom:1px solid #eef2f7;text-align:right;vertical-align:top}
+  th{background:#f8fafc;font-weight:700}
+  code{background:#f1f4f8;padding:2px 6px;border-radius:5px;font-size:12.5px;direction:ltr;
+       display:inline-block}
+  .ok{color:#067647;font-weight:700}
+  .bad{color:#b42318;font-weight:700}
+  .warn{color:#b54708;font-weight:700}
+  .box{border-radius:10px;padding:14px 16px;margin-top:12px;font-size:13.5px}
+  .box-bad{background:#fdecec;border:1px solid #f3c2c2}
+  .box-warn{background:#fff7e6;border:1px solid #f4dcae}
+  .box-ok{background:#e8f7ee;border:1px solid #bfe6cd}
+  ul{margin:8px 18px;padding:0}
+  li{margin:5px 0}
+  .footer{color:#5c6b7e;font-size:12.5px;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="card">
+  <h1>گزارش اقدامات — موتور اعلان جوما</h1>
+  <p class="sub">تاریخ: ۱۸ آذر ۱۴۰۵ (۲۰۲۶-۱۲-۰۸) · موضوع: قابلیت اعلان بیرونی (Web Push)</p>
+</div>
+
+<div class="card">
+  <h2>۱. خلاصهٔ مدیریتی</h2>
+  <p>
+    زنجیرهٔ اعلان بیرونی ساخته و در عمل اثبات شد: اعلان روی گوشی اندروید رسید،
+    با جوما بسته هم رسید، و کلیک روی آن کاربر را به مرکز اعلان برد. زمان‌بندی خودکار
+    (cron) نیز با پاسخ موفق تأیید شد.
+  </p>
+  <div class="box box-bad">
+    <b>اما وضعیت فعلی سرویس اعلان، خراب است.</b>
+    در جریان یک مرحلهٔ عیب‌یابی، دستوری از سوی من صادر شد (پاک‌کردن اشتراک از گوشی)
+    که اشتراک Push کاربر را حذف کرد. در پی آن، اعلان‌ها برای آن دستگاه قطع شد
+    و تلاش‌های بعدی نتوانست آن را بازگرداند.
+  </div>
+  <p>
+    علت اصلی که در پایان شناسایی شد، در کد اولیهٔ سیستم وجود داشت (نه در تغییرات میانی)
+    و باعث می‌شد اعلان‌ها به‌تدریج با هر ورود/خروج از کار بیفتند. جزئیات در بخش ۳.
+  </p>
+</div>
+
+<div class="card">
+  <h2>۲. آنچه ساخته و اثبات شد</h2>
+  <table>
+    <tr><th>قابلیت</th><th>وضعیت</th><th>چگونه تأیید شد</th></tr>
+    <tr><td>ارسال اعلان به گوشی اندروید</td><td class="ok">اثبات‌شده</td><td>اعلان روی گوشی واقعی دریافت شد</td></tr>
+    <tr><td>اعلان با جوما بسته</td><td class="ok">اثبات‌شده</td><td>برنامه بسته بود، اعلان رسید</td></tr>
+    <tr><td>کلیک روی اعلان → مرکز اعلان</td><td class="ok">اثبات‌شده</td><td>کاربر به مرکز اعلان جوما منتقل شد</td></tr>
+    <tr><td>زمان‌بندی خودکار (cron)</td><td class="ok">اثبات‌شده</td><td>پاسخ <code>ok:true</code></td></tr>
+    <tr><td>پیش‌نیازهای سرور (PHP، واکشی، کلید، HTTPS)</td><td class="ok">سالم</td><td>صفحهٔ پیش‌پرواز: همه سبز</td></tr>
+    <tr><td>اعلان درون‌برنامه‌ای</td><td class="ok">سالم</td><td>پیام‌ها در مرکز اعلان دیده می‌شوند</td></tr>
+    <tr><td>تصویر در مرکز اعلان</td><td class="ok">سالم</td><td>تصویر نمایش داده شد</td></tr>
+    <tr><td>تصویر روی اعلان گوشی</td><td class="bad">تأیید نشد</td><td>روی گوشی دیده نشد</td></tr>
+    <tr><td>وضعیت دیتابیس و اطلاعات کاربران</td><td class="ok">دست‌نخورده</td><td>هیچ دستور تغییر/حذف اجرا نشد</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>۳. علت ریشه‌ای خرابی اعلان</h2>
+  <p>
+    آدرس Service Worker که از صفحهٔ تنظیمات به مرورگر داده می‌شد، یک پارامتر نشست
+    داشت:
+  </p>
+  <p><code>/joma/ntf-sw.js?joma_sid=<شناسهٔ نشست></code></p>
+  <p>
+    مرورگر هر آدرس متفاوت را یک ثبت جداگانه می‌داند. نتیجهٔ عملی:
+  </p>
+  <ul>
+    <li>با هر ورود تازه، یک Service Worker تازه ثبت می‌شد و اشتراک قبلی بی‌صاحب می‌ماند.</li>
+    <li>آدرسی که شناسهٔ نشستِ منقضی دارد، هنگام به‌روزرسانی شکست می‌خورد.</li>
+    <li>هر دو حالت <b>بی‌صدا</b> رخ می‌دادند — بدون هیچ خطایی در صفحه یا لاگ.</li>
+  </ul>
+  <p>
+    این نقص از نسخهٔ اولیهٔ قابلیت (ششم آذر) وجود داشت، ولی فقط با تغییرات نشست
+    آشکار می‌شد. به همین دلیل در آزمون‌های اولیه دیده نشد.
+  </p>
+</div>
+
+<div class="card">
+  <h2>۴. اشتباهات من در این مسیر</h2>
+  <div class="box box-warn">
+    <p style="margin:0">
+      گزارش بدون ذکر این بخش، ناقص و گمراه‌کننده می‌بود.
+    </p>
+  </div>
+  <table>
+    <tr><th>اشتباه</th><th>اثر</th></tr>
+    <tr>
+      <td>دستور «پاک‌کردن Service Worker» بدون هشدار دربارهٔ از دست رفتن اشتراک</td>
+      <td>اشتراک کاربر حذف شد و اعلان قطع شد</td>
+    </tr>
+    <tr>
+      <td>چند مرحله «رفع» بر پایهٔ استدلال، بدون آزمون واقعی روی دستگاه</td>
+      <td>سه دور رفت‌وبرگشت بی‌نتیجه و از دست رفتن اعتماد</td>
+    </tr>
+    <tr>
+      <td>آدرس نادرست cron در پنل</td>
+      <td>زمان‌بندی خودکار بی‌صدا کار نمی‌کرد</td>
+    </tr>
+    <tr>
+      <td>متن پیام موفقیت در حالی که ذخیرهٔ تنظیمات شکست خورده بود</td>
+      <td>کاربر فکر می‌کرد سیستم سالم است</td>
+    </tr>
+    <tr>
+      <td>نام فایل تصویر بلندتر از ستون دیتابیس</td>
+      <td>درج بی‌صدا شکست می‌خورد</td>
+    </tr>
+  </table>
+  <p>
+    الگوی مشترک همه: <b>آزمون سمت سرور کافی نیست.</b> هر موردی که روی دستگاه واقعی
+    آزموده نشد، بعداً به مشکل خورد.
+  </p>
+</div>
+
+<div class="card">
+  <h2>۵. تغییراتی که روی سیستم اعمال شد</h2>
+  <p class="sub">همه در هاست، بدون نصب مجدد و بدون دست‌زدن به دیتابیس.</p>
+  <table>
+    <tr><th>نوع</th><th>مورد</th><th>قابلیت بازگشت</th></tr>
+    <tr><td>فایل‌های تازه در پوشهٔ موتور اعلان</td><td>صفحه‌ها، کلاس‌ها، دارایی‌ها</td><td class="ok">با حذف پوشه، کامل</td></tr>
+    <tr><td>ویرایش ۵ فایل هستهٔ جوما</td><td><code>index.php</code>، <code>bootstrap.php</code>، <code>v2_shell.php</code>، <code>pages/settings.php</code>، <code>includes/layout.php</code></td><td class="ok">نسخهٔ اصلی در <code>_install-backup/</code></td></tr>
+    <tr><td>پوشهٔ تصاویر</td><td><code>assets/upload/</code></td><td class="ok">قابل حذف</td></tr>
+    <tr><td>دیتابیس</td><td>هیچ تغییری</td><td class="ok">—</td></tr>
+  </table>
+  <div class="box box-ok">
+    <b>راه بازگشت کامل:</b> باز کردن <code>setup.php</code> و زدن دکمهٔ «برگرداندن فایل‌های اصلی»،
+    سپس تغییر نام پوشهٔ <code>joma-notification-engine</code> به
+    <code>joma-notification-engine-OFF</code>.
+    این کار همهٔ تغییرات را برمی‌گرداند و اطلاعات کاربران دست‌نخورده می‌ماند.
+  </div>
+</div>
+
+<div class="card">
+  <h2>۶. وضعیت فعلی — صادقانه</h2>
+  <table>
+    <tr><th>مورد</th><th>وضعیت</th></tr>
+    <tr><td>اطلاعات کاربران</td><td class="ok">سالم و دست‌نخورده</td></tr>
+    <tr><td>سایر بخش‌های جوما</td><td class="ok">کار می‌کند</td></tr>
+    <tr><td>اعلان درون‌برنامه‌ای</td><td class="ok">کار می‌کند</td></tr>
+    <tr><td>اعلان بیرونی روی گوشی کاربر آزمایشی</td><td class="bad">قطع</td></tr>
+    <tr><td>اعلان بیرونی برای سایر کاربران</td><td class="warn">نامعلوم — نیازمند بررسی</td></tr>
+  </table>
+  <p>
+    نکتهٔ مهم: رفع نهایی ساخته و بسته‌بندی شده، ولی <b>هنوز روی هاست اعمال نشده</b>
+    و اثبات نشده است. تا زمانی که روی دستگاه واقعی آزموده نشود، نباید «رفع‌شده»
+    تلقی شود.
+  </p>
+</div>
+
+<div class="card">
+  <h2>۷. پیشنهاد برای ادامه</h2>
+  <ol>
+    <li>
+      <b>توقف افزودن قابلیت تازه.</b> قابلیت تصویر فعلاً متوقف بماند تا اعلان پایه
+      پایدار شود.
+    </li>
+    <li>
+      <b>آزمون روی نسخهٔ کپی، نه سایت اصلی.</b> یک کپی از سایت و دیتابیس گرفته شود،
+      اصلاحات آنجا آزموده شود، و فقط پس از تأیید روی سایت اصلی اعمال گردد.
+    </li>
+    <li>
+      <b>هر تغییر فقط با آزمون انتها‌به‌انتها پذیرفته شود:</b> ارسال، دریافت روی گوشی
+      واقعی، کلیک، و رفتار با برنامهٔ بسته. آزمون سمت سرور به‌تنهایی کافی نیست.
+    </li>
+    <li>
+      <b>ابزار تشخیص اضافه شد</b> (<code>index.php?p=notify_push_check</code>) که وضعیت
+      واقعی گوشی و سرور را نشان می‌دهد؛ از این پس پایهٔ تصمیم است، نه حدس.
+    </li>
+    <li>
+      <b>تصمیم دربارهٔ بازگشت کامل</b> با مدیریت است: اگر پایداری مهم‌تر از قابلیت باشد،
+      مسیر بازگشت در بخش ۵ آماده است و سرویس فعلی جوما را به حالت قبل برمی‌گرداند.
+    </li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>۸. آنچه نمی‌توانم تأیید کنم</h2>
+  <ul>
+    <li>رسیدن اعلان به گوشی پس از آخرین تغییرات — آزموده نشده است.</li>
+    <li>وضعیت اشتراک سایر کاربران (غیر از کاربر آزمایشی) — بررسی نشده است.</li>
+    <li>عملکرد تصویر روی صفحهٔ قفل در مرورگرهای مختلف — فقط کروم اندروید پشتیبانی می‌کند و آزموده نشده.</li>
+  </ul>
+</div>
+
+<p class="footer">این گزارش با استناد به تاریخچهٔ تغییرات کد و آزمون‌های ثبت‌شده تنظیم شده است.</p>
+
+</div>
+</body>
+</html>
