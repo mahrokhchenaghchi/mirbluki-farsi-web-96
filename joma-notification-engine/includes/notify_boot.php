@@ -41,7 +41,8 @@ $__ntf_files = array(
     'notify_worker.php',      // صف
     'notify_rules.php',       // سناریوها
     'notify_query.php',       // خواندن
-    'notify_admin.php',        // کنسول مدیر
+    'notify_admin.php',       // کنسول مدیر
+    'notify_pwa.php',         // کارت نصب روی صفحهٔ اصلی (PWA)
 );
 
 foreach ($__ntf_files as $__ntf_f) {

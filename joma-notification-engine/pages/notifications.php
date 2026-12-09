@@ -210,4 +210,39 @@ if (!$__ntfIsAdmin && isset($u['role_key']) && $u['role_key'] === 'admin') $__nt
 
 </div>
 
+<?php
+/*
+ * کارت نصب روی صفحهٔ اصلی.
+ * آیفون: بدون نصب، اعلان بیرونی کار نمی‌کند — این همان جایی است که
+ * کاربر باید بفهمد چرا. اندروید و کامپیوتر: فقط راحتی.
+ */
+if (function_exists('ntf_pwa_install_card')) {
+    ntf_pwa_install_card('compact');
+}
+?>
+
+<script>
+/*
+ * بج روی آیکون اپ — با عدد واقعی نخوانده‌ها.
+ * روی صفحهٔ اعلان‌ها، عدد درست همان چیزی است که کاربر می‌بیند.
+ * اگر مرورگر بج نداشته باشد (اندروید/آیفون)، بی‌صدا هیچ.
+ */
+(function () {
+  var n = <?php echo (int) $status['unread']; ?>;
+  if (!window.JomaPush) {
+    // ntf-push.js هنوز بار نشده — مستقیم و بی‌خطر
+    try {
+      if (location.protocol === 'https:' && navigator.setAppBadge
+          && !/Android/i.test(navigator.userAgent || '')) {
+        var p = (n > 0) ? navigator.setAppBadge(n)
+                        : (navigator.clearAppBadge ? navigator.clearAppBadge() : null);
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+    return;
+  }
+  try { window.JomaPush.setBadge(n); } catch (e) {}
+})();
+</script>
+
 <?php joma_footer(); ?>

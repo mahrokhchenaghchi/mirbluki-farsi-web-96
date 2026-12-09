@@ -15,8 +15,40 @@
 'use strict';
 
 /* نسخه را وقتی فایل عوض شد بالا ببرید تا مرورگر SW تازه را بگیرد */
-var NTF_SW_VERSION = '1';
+var NTF_SW_VERSION = '3';
 var NTF_DEFAULT_URL = 'index.php?p=notifications';
+
+/* ------------------------------------------------------------------ */
+/* بج روی آیکون اپ                                                    */
+/* ------------------------------------------------------------------ */
+/*
+ * چرا این‌جاست و در صفحه نیست؟
+ *   اگر صفحه بسته باشد، تنها چیزی که بیدار می‌شود همین Service Worker
+ *   است. تنها راه گذاشتن عدد/نقطه روی آیکون در همان لحظه، همین‌جاست.
+ *
+ * تفاوت دستگاه‌ها (اندازه‌گیری‌شده از مستندات مرورگرها، نه حدس):
+ *   · اندروید: خودِ اندروید روی آیکون PWA نقطه می‌گذارد، ولی API بج
+ *     عددی را پشتیبانی نمی‌کند. پس عدد ارسال نمی‌شود.
+ *   · ویندوز/مک/کرومیوم دسکتاپ: عدد نمایش داده می‌شود.
+ *   · آیفون: بج پشتیبانی نمی‌شود؛ فراخوانی بی‌صدا نادیده می‌رود.
+ *
+ * هیچ‌کدام از این‌ها خطا نمی‌دهند — نبودشان فقط یعنی «این دستگاه بج ندارد».
+ */
+function ntfSetBadge(n) {
+  try {
+    if (!self.navigator) return;
+    var isAndroid = /Android/i.test(self.navigator.userAgent || '');
+    if (typeof self.navigator.setAppBadge !== 'function') return;
+    if (isAndroid) {
+      // اندروید خودش نقطه می‌گذارد؛ عدد پشتیبانی نمی‌شود
+      return;
+    }
+    var p = (n > 0)
+      ? self.navigator.setAppBadge(n)
+      : (typeof self.navigator.clearAppBadge === 'function' ? self.navigator.clearAppBadge() : null);
+    if (p && p.catch) p.catch(function () { /* بی‌صدا */ });
+  } catch (e) { /* هرگز اعلان را نشکن */ }
+}
 
 /* ------------------------------------------------------------------ */
 /* نصب و فعال‌سازی                                                     */
@@ -91,7 +123,39 @@ self.addEventListener('push', function (event) {
   if (data.image) options.image = data.image;
 
   // ⚠️ اجباری برای iOS — بدون showNotification اشتراک باطل می‌شود
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(self.registration.showNotification(title, options).then(function () {
+    /*
+     * بج: عدد نخوانده را از خودِ سرور می‌خوانیم، ولی هرگز اعلان را
+     * معطل یا خراب نمی‌کنیم. اگر شبکه یا نشست نبود، فقط بج به‌روز نمی‌شود.
+     */
+    return ntfRefreshBadge();
+  }));
+});
+
+/*
+ * گرفتن عدد نخوانده از سرور و گذاشتنش روی آیکون.
+ * مسیر نسبی است تا با هر دامنه و زیرپوشه‌ای کار کند.
+ */
+function ntfRefreshBadge() {
+  if (!self.navigator || typeof self.navigator.setAppBadge !== 'function') return;
+  try {
+    return fetch('joma-notification-engine/api/notify_subscribe.php?action=badge',
+                 { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        ntfSetBadge(parseInt(j.unread, 10) || 0);
+      })
+      .catch(function () { /* بی‌صدا — بج ارزش شکستن اعلان را ندارد */ });
+  } catch (e) { return; }
+}
+
+/* پیام از صفحه: «بج را روی این عدد بگذار» (وقتی کاربر اعلان را خوانده) */
+self.addEventListener('message', function (event) {
+  var d = event.data || {};
+  if (d.type === 'NTF_BADGE') {
+    ntfSetBadge(parseInt(d.count, 10) || 0);
+  }
 });
 
 /* ------------------------------------------------------------------ */

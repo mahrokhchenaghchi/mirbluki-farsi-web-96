@@ -204,14 +204,39 @@ function ntf_edits()
             'file'   => 'includes/layout.php',
             'label'  => 'افزودن manifest برای نصب روی صفحهٔ اصلی (آیفون)',
             'anchor' => "    echo '<title>' . e(\$title) . ' | جوما</title>';",
-            'add'    => "\n    // JOMA-NTF-BEGIN — PATCH-7 (آیفون: نصب روی صفحهٔ اصلی)\n"
+            'add'    => "\n    // JOMA-NTF-BEGIN — PATCH-7 (نصب روی صفحهٔ اصلی + آیکون)\n"
                       . "    if (is_file(dirname(__FILE__) . '/../joma-notification-engine/install/lib_install.php')) {\n"
-                      . "        echo '<link rel=\"manifest\" href=\"' . e(joma_url('joma-notification-engine/assets/ntf-manifest.webmanifest')) . '\">'\n"
-                      . "           . '<link rel=\"apple-touch-icon\" href=\"' . e(joma_url('joma-notification-engine/assets/ntf-icon-192.png')) . '\">'\n"
-                      . "           . '<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">';\n"
+                      . "        /*\n"
+                      . "         * چرا این خط‌ها مستقیم ساخته می‌شوند و از joma_url نمی‌آیند؟\n"
+                      . "         * joma_url پارامتر joma_sid (شناسهٔ نشست) را به هر آدرس می‌چسباند.\n"
+                      . "         * برای فایل ایستا یعنی هر ورود یک آدرس تازه ⇒ آیکون در هر نشست\n"
+                      . "         * دوباره دانلود می‌شود و مرورگر آیکون نصب را دوباره می‌سازد.\n"
+                      . "         * برای Service Worker بدتر بود (هر نشست یک registration جدا).\n"
+                      . "         */\n"
+                      . "        \$__ntf_base = rtrim((string) (isset(\$GLOBALS['JOMA_BASE']) ? \$GLOBALS['JOMA_BASE'] : ''), '/');\n"
+                      . "        \$__ntf_as = \$__ntf_base . '/joma-notification-engine/assets/';\n"
+                      . "        echo '<link rel=\"manifest\" href=\"' . e(\$__ntf_as . 'ntf-manifest.webmanifest') . '\">'\n"
+                      . "           . '<link rel=\"icon\" type=\"image/png\" sizes=\"192x192\" href=\"' . e(\$__ntf_as . 'ntf-icon-192.png') . '\">'\n"
+                      . "           . '<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"' . e(\$__ntf_as . 'ntf-apple-touch-180.png') . '\">'\n"
+                      . "           . '<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">'\n"
+                      . "           . '<meta name=\"apple-mobile-web-app-title\" content=\"جوما\">';\n"
                       . "    }\n"
                       . "    // JOMA-NTF-END\n",
             'pos'    => 'after',
+            /*
+             * این پچ «بلوکی» است و در نسخه‌های بعدی عوض شده.
+             * upgrade=true یعنی: اگر بلوک قدیمی روی فایل نشسته، با نسخهٔ
+             * تازه عوضش کن. نشانه‌ها همان چیزهایی هستند که فقط نسخهٔ تازه
+             * دارد — نبودشان یعنی بلوک قدیمی است.
+             */
+            'upgrade' => true,
+            'markers' => array(
+                "ntf-apple-touch-180.png",       // آیکون آیفون (تازه)
+                "apple-mobile-web-app-title",    // عنوان آیفون (تازه)
+                // note: «theme-color» نشانهٔ خوبی نیست — خودِ layout.php از قبل
+                // یک theme-color دارد؛ وجودش ثابت نمی‌کند بلوک تازه است.
+                "joma-notification-engine/assets/", // آدرس بدون joma_sid (تازه)
+            ),
         ),
     );
 
@@ -299,6 +324,47 @@ function ntf_check_environment($root = null)
  *
  * @return array ردیف‌ها
  */
+/**
+ * آیا بلوکی که در فایل نشسته، نسخهٔ قدیمی‌تر از بلوک فعلی است؟
+ *
+ * ⚠️ چرا این تابع لازم شد (باگ واقعی، اندازه‌گیری‌شده):
+ *   نصب‌کننده هر فایلی را که نشانگر JOMA-NTF-BEGIN داشت «قبلاً انجام شده»
+ *   می‌شمرد. نتیجه: روی سایتی که نسخهٔ قبلی را داشت، هیچ بهبودی در بلوک
+ *   اعمال نمی‌شد — نه مسیر تازه، نه آیکون تازه، نه manifest درست.
+ *   کاربر بستهٔ تازه را نصب می‌کرد و هیچ چیز عوض نمی‌شد.
+ *
+ * منطق: اگر **همهٔ** نشانه‌های بلوک تازه در فایل باشند، بلوک به‌روز است.
+ * اگر یکی نباشد، بلوک قدیمی است و باید با نسخهٔ تازه عوض شود.
+ *
+ * فقط وقتی استفاده می‌شود که پچ 'upgrade'=>true داشته باشد؛ بقیهٔ پچ‌ها
+ * همان رفتار محافظه‌کارانهٔ قبلی را دارند.
+ */
+function ntf_block_is_current($src, array $e)
+{
+    if (empty($e['markers']) || !is_array($e['markers'])) return true;
+    foreach ($e['markers'] as $m) {
+        if ($m !== '' && strpos($src, $m) === false) return false;
+    }
+    return true;
+}
+
+/**
+ * جای‌گزینی یک بلوک JOMA-NTF با نسخهٔ تازه، بدون دست‌زدن به بقیهٔ فایل.
+ * بلوک از خط حاوی NTF_MARK-BEGIN تا خط حاوی JOMA-NTF-END عوض می‌شود.
+ *
+ * @return string|false  متن تازه، یا false اگر ساختار بلوک پیدا نشد
+ */
+function ntf_block_replace($src, $newBlock)
+{
+    $bStart = strpos($src, NTF_MARK . ' — PATCH-7');
+    if ($bStart === false) $bStart = strpos($src, NTF_MARK);
+    if ($bStart === false) return false;
+    $bEnd = strpos($src, '// JOMA-NTF-END', $bStart);
+    if ($bEnd === false) return false;
+    $bEnd += strlen('// JOMA-NTF-END');
+    return substr($src, 0, $bStart) . $newBlock . substr($src, $bEnd);
+}
+
 function ntf_install_run($root = null, $dryRun = false)
 {
     $p = ntf_paths($root);
@@ -310,6 +376,44 @@ function ntf_install_run($root = null, $dryRun = false)
         $src = @file_get_contents($path);
         if ($src === false) {
             $rows[] = ntf_row('bad', $e['file'] . ' — خواندن ممکن نشد');
+            continue;
+        }
+
+        /*
+         * ⚠️ پچ‌های وقفی (upgrade) پیش از بررسی نشانگر بررسی می‌شوند.
+         *
+         * باگ واقعی که این ترتیب را لازم کرد:
+         *   بلوک قدیمی PATCH-7 هم نشانگر JOMA-NTF-BEGIN دارد. نصب‌کننده
+         *   اول می‌دید «نشانگر هست» و می‌رفت داخل شاخهٔ مسیرها؛ آن‌جا
+         *   $e['routes'] خالی بود و می‌نوشت «قبلاً انجام شده».
+         *   نتیجه: منطق ارتقا هرگز اجرا نمی‌شد — یعنی کد نوشته بودیم و
+         *   هرگز به آن نمی‌رسیدیم.
+         */
+        if (!empty($e['upgrade']) && strpos($src, NTF_MARK) !== false
+            && !ntf_block_is_current($src, $e)) {
+            if ($dryRun) {
+                $rows[] = ntf_row('ok', $e['file'] . ' — آمادهٔ به‌روزرسانی: ' . $e['label']);
+                continue;
+            }
+            $out = ntf_block_replace($src, "\n" . ltrim($e['add'], "\n"));
+            if ($out === false) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — بلوک اعلان پیدا نشد؛ دست نزدم.');
+                continue;
+            }
+            $bk = $p['backup'] . '/' . $e['file'];
+            if (!is_dir(dirname($bk)) && !@mkdir(dirname($bk), 0775, true)) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — ساخت پوشهٔ پشتیبان ممکن نشد');
+                continue;
+            }
+            if (!is_file($bk) && !@copy($path, $bk)) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — پشتیبان‌گیری ممکن نشد');
+                continue;
+            }
+            if (@file_put_contents($path, $out) === false) {
+                $rows[] = ntf_row('bad', $e['file'] . ' — نوشتن ممکن نشد');
+                continue;
+            }
+            $rows[] = ntf_row('ok', $e['file'] . ' — به‌روزرسانی شد: ' . $e['label']);
             continue;
         }
 

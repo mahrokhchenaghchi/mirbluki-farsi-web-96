@@ -343,6 +343,17 @@ window.JOMA_NTF_PUSH_CFG = {
 })();
 </script>
 
+<?php
+/*
+ * کارت «نصب روی صفحهٔ اصلی».
+ * در آیفون اعلان بیرونی فقط در حالت نصب‌شده کار می‌کند؛ بدون این کارت
+ * کاربر نمی‌دانست چرا اعلانش نمی‌آید. کارت اگر پشتیبانی نباشد پنهان می‌شود.
+ */
+if (function_exists('ntf_pwa_install_card')) {
+    ntf_pwa_install_card('settings');
+}
+?>
+
 <!-- ==================== وضعیت و بازنشانی ==================== -->
 <section class="card" style="margin-top:16px">
   <div class="k">وضعیت</div>

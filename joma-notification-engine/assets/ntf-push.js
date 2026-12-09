@@ -21,7 +21,7 @@
   var API = CFG.api || 'joma-notification-engine/api/notify_subscribe.php';
   var SW_URL = CFG.sw || 'ntf-sw.js';
   // نسخهٔ Service Worker — با هر تغییر در ntf-sw.js این را یکی زیاد کنید
-  var SW_VERSION = '2';
+  var SW_VERSION = '3';
   var CSRF = CFG.csrf || '';
 
   var state = {
@@ -351,13 +351,74 @@
   }
 
   /* ---------------------------------------------------------------- */
+  /* بج روی آیکون اپ (Badging API)                                     */
+  /* ---------------------------------------------------------------- */
+  /*
+   * چرا در صفحه هم لازم است؟
+   *   Service Worker فقط وقتی بج را تازه می‌کند که اعلانی برسد یا پیامی
+   *   بگیرد. وقتی کاربر اعلانی را «خواندم» می‌زند، صفحه باز است و باید
+   *   خودش عدد را صفر کند — وگرنه عدد کهنه روی آیکون می‌ماند.
+   *
+   * محدودیت‌ها (از مستندات مرورگرها، نه حدس):
+   *   · اندروید: عدد پشتیبانی نمی‌شود؛ خود اندروید نقطه می‌گذارد.
+   *   · آیفون: بج کلّاً پشتیبانی نمی‌شود.
+   *   · دسکتاپ کروم/اج: عدد کار می‌کند.
+   * در هیچ حالتی خطا به کاربر نشان داده نمی‌شود.
+   */
+  function badgeSupported() {
+    return !!(window.navigator && typeof navigator.setAppBadge === 'function');
+  }
+
+  function isAndroidUA() {
+    return /Android/i.test(navigator.userAgent || '');
+  }
+
+  /**
+   * گذاشتن عدد روی آیکون. n صفر ⇒ پاک‌کردن بج.
+   */
+  function setBadge(n) {
+    n = parseInt(n, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    if (isAndroidUA()) return;              // اندروید بج عددی ندارد
+    try {
+      if (n > 0) {
+        if (badgeSupported()) {
+          var p = navigator.setAppBadge(n);
+          if (p && p.catch) p.catch(function () {});
+        }
+      } else if (navigator.clearAppBadge) {
+        var q = navigator.clearAppBadge();
+        if (q && q.catch) q.catch(function () {});
+      }
+    } catch (e) { /* بی‌صدا */ }
+  }
+
+  /**
+   * خواندن عدد نخوانده از سرور و گذاشتنش روی آیکون.
+   * هرگز خطا نمی‌دهد — صفحه نباید به‌خاطر بج بشکند.
+   */
+  function refreshBadge() {
+    var url = API + (API.indexOf('?') === -1 ? '?' : '&') + 'action=badge';
+    return fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && j.ok) setBadge(j.unread);
+        return j;
+      })
+      .catch(function () { return null; });
+  }
+
+  /* ---------------------------------------------------------------- */
 
   window.JomaPush = {
     detect: detect,
     enable: enable,
     disable: disable,
     getState: getState,
-    registerSW: registerSW
+    registerSW: registerSW,
+    setBadge: setBadge,
+    refreshBadge: refreshBadge,
+    badgeSupported: badgeSupported
   };
 
   // Service Worker را زود ثبت کن — لازم نیست کاربر کاری کند.

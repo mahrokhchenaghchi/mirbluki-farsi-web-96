@@ -19,6 +19,12 @@
  *   POST action=subscribe      → ذخیرهٔ اشتراک این دستگاه
  *   POST action=unsubscribe    → لغو این دستگاه
  *   POST action=unsubscribe_all→ لغو همهٔ دستگاه‌ها
+ *   GET  ?action=badge         → فقط عدد نخوانده (برای بج آیکون اپ)
+ *
+ * ⚠️ چرا «badge» تازه اضافه شد:
+ *   Service Worker وقتی اعلان می‌رسد عدد نخوانده را لازم دارد، ولی
+ *   نمی‌تواند از «status» استفاده کند چون آن کلید VAPID و وضعیت اشتراک را
+ *   هم برمی‌گرداند. این اکشن فقط یک عدد می‌دهد — کم‌ترین سطح افشا.
  */
 
 require_once __DIR__ . '/../../includes/bootstrap.php';
@@ -109,6 +115,16 @@ try {
                 'enabled'   => function_exists('ntf_prefs_get')
                                  ? (bool) ntf_prefs_get($uid)['master']['push'] : false,
             ));
+            break;
+
+        /* ============ عدد نخوانده (برای بج آیکون) ============ */
+        /*
+         * فقط عدد. هیچ شناسه، متن یا دادهٔ دیگری برنمی‌گردد.
+         * GET است چون فقط می‌خواند و هیچ چیزی را تغییر نمی‌دهد.
+         */
+        case 'badge':
+            $n = function_exists('ntf_unread_count') ? (int) ntf_unread_count($uid) : 0;
+            ntf_sub_out(200, array('ok' => true, 'unread' => $n));
             break;
 
         /* ============ ثبت اشتراک ============ */
