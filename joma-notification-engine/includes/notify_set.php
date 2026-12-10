@@ -21,7 +21,7 @@
 if (!defined('NTF_SET_VERSION')) {
 
     /** نسخهٔ این جدول — با هر تغییر واقعی در فایل‌ها بالا می‌رود */
-    define('NTF_SET_VERSION', '25.1');
+    define('NTF_SET_VERSION', '28.0');
 
     /**
      * فهرست کامل فایل‌های مرحلهٔ PWA.
@@ -32,7 +32,14 @@ if (!defined('NTF_SET_VERSION')) {
     {
         return array(
             // ---- تازه (فقط PWA) ----
-            'includes/notify_pwa.php'                   => 'pwa-1',
+            'includes/notify_pwa.php'                   => 'pwa-2',
+            /*
+             * فاز ۲۸ — تجربهٔ نصب از داخل سایت.
+             * این دو فایل «تازهٔ PWA» هستند: به Push کاری ندارند. پس در
+             * بستهٔ Push نمی‌آیند و نصب/بازگردانی‌شان Push را لمس نمی‌کند.
+             */
+            'assets/ntf-install.js'                     => 'pwa-2',
+            'assets/ntf-install.css'                    => 'pwa-2',
             'assets/ntf-manifest.webmanifest'           => 'pwa-1',
             'assets/ntf-icon-192.png'                   => 'pwa-1',
             'assets/ntf-icon-512.png'                   => 'pwa-1',
@@ -113,6 +120,14 @@ if (!defined('NTF_SET_VERSION')) {
      */
     function ntf_set_root_files()
     {
-        return array('ntf-sw.js', 'ntf-push.js');
+        /*
+         * فاز ۲۸ — دو فایل تجربهٔ نصب هم در ریشهٔ جوما می‌نشینند.
+         *
+         * چرا در این فهرست و نه جای دیگر:
+         *   این فهرست دقیقاً می‌گوید «چه چیزی بیرون از پوشهٔ موتور، در
+         *   ریشهٔ سایت، نوشته می‌شود». ابزار بررسی بسته از همین می‌فهمد
+         *   که نصب، فایل جوما را عوض می‌کند یا نه.
+         */
+        return array('ntf-sw.js', 'ntf-push.js', 'ntf-install.js', 'ntf-install.css');
     }
 }

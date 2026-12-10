@@ -1,0 +1,255 @@
+/**
+ * JOMA — استایل تجربهٔ نصب از داخل سایت
+ * =========================================================================
+ * این فایل در ریشهٔ جوما قرار می‌گیرد:  <joma>/ntf-install.css
+ *
+ * قاعده‌ها:
+ *   · هیچ کلاس موجود جوما بازنویسی نمی‌شود. همهٔ کلاس‌ها با jp- شروع می‌شوند.
+ *   · همه چیز با متغیرهای خود جوما کار می‌کند (اگر نبودند، رنگ پیش‌فرض).
+ *   · در حالت مستقل (نصب‌شده) هیچ چیزی نمایش داده نمی‌شود.
+ */
+
+/* ------------------------------------------------------------------ */
+/* کارت پیشنهاد — درون صفحهٔ اصلی، هم‌عرض محتوا                        */
+/* ------------------------------------------------------------------ */
+/*
+ * چرا شناور نیست:
+ *   مالک پروژه گفت «کارت مزاحم نباشد». نوار شناور پایین صفحه، روی
+ *   محتوا می‌افتد و در گوشی دکمه‌ها را می‌پوشاند. این کارت داخل جریان
+ *   صفحه می‌نشیند: با اسکرول کنار می‌رود، چیزی را نمی‌پوشاند.
+ */
+
+.jp-card{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  flex-wrap:wrap;
+  margin:0 0 18px;
+  padding:14px 16px;
+  background:linear-gradient(150deg,#FFFFFF,var(--brand-softer,#EAF1FF));
+  border:1px solid var(--card-brd,#E4E7EC);
+  border-radius:16px;
+  box-shadow:0 6px 18px -14px rgba(16,24,40,.45);
+  color:var(--ink,#1D2939);
+  font-family:inherit;
+  animation:jp-fade .3s ease-out;
+}
+
+@keyframes jp-fade{
+  from{ opacity:0; transform:translateY(-4px) }
+  to{ opacity:1; transform:translateY(0) }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .jp-card{ animation:none }
+}
+
+.jp-card .jp-ico{
+  flex:0 0 44px;
+  width:44px; height:44px;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:13px;
+  background:#fff;
+  border:1px solid var(--card-brd,#E4E7EC);
+  color:var(--brand,#1F6FEB);
+}
+
+.jp-card .jp-txt{
+  flex:1 1 230px;
+  min-width:0;
+  font-size:13px;
+  line-height:2;
+  color:var(--ink-2,#344054);
+}
+.jp-card .jp-txt b{
+  display:block;
+  font-size:14px;
+  color:var(--ink,#1D2939);
+  margin-bottom:2px;
+}
+
+.jp-card .jp-acts{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.jp-card .jp-btn{
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  padding:9px 17px;
+  border-radius:11px;
+  border:1px solid var(--brand,#1F6FEB);
+  background:var(--brand,#1F6FEB);
+  color:#fff;
+  cursor:pointer;
+  line-height:1.7;
+  transition:filter .15s;
+}
+.jp-card .jp-btn:hover{ filter:brightness(1.07) }
+.jp-card .jp-btn:disabled{ opacity:.6; cursor:default }
+
+.jp-card .jp-x{
+  font-family:inherit;
+  font-size:12px;
+  padding:8px 9px;
+  border-radius:9px;
+  border:0;
+  background:transparent;
+  color:var(--ink-3,#667085);
+  cursor:pointer;
+  line-height:1.7;
+}
+.jp-card .jp-x:hover{
+  background:rgba(16,24,40,.06);
+  color:var(--ink,#1D2939);
+}
+
+.jp-card .joma-install-msg{
+  flex:1 0 100%;
+  margin:0;
+  font-size:12px;
+  line-height:1.95;
+}
+
+/* فقط اگر هیچ پوسته‌ای پیدا نشد — آن‌وقت ناچار شناور */
+.jp-card.jp-card-fixed{
+  position:fixed;
+  inset-inline:12px;
+  inset-block-end:14px;
+  margin:0 auto;
+  max-width:660px;
+  z-index:9000;
+  box-shadow:0 12px 34px -14px rgba(16,24,40,.4);
+}
+
+@media (max-width:520px){
+  .jp-card{ padding:13px; gap:11px }
+  .jp-card .jp-ico{ width:38px; height:38px; flex-basis:38px }
+  .jp-card .jp-acts{ width:100%; justify-content:flex-end }
+}
+
+/* ------------------------------------------------------------------ */
+/* برگهٔ راهنمای دستی                                                 */
+/* ------------------------------------------------------------------ */
+
+.jp-wrap{
+  position:fixed;
+  inset:0;
+  z-index:9500;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+}
+
+@media (min-width:640px){
+  .jp-wrap{ align-items:center }
+}
+
+.jp-wrap .jp-back{
+  position:absolute;
+  inset:0;
+  background:rgba(16,24,40,.45);
+  backdrop-filter:blur(2px);
+}
+
+.jp-wrap .jp-sheet{
+  position:relative;
+  width:100%;
+  max-width:480px;
+  max-height:86vh;
+  overflow:auto;
+  background:var(--card,#FFFFFF);
+  color:var(--ink,#1D2939);
+  border-radius:18px 18px 0 0;
+  padding:18px 18px 24px;
+  box-shadow:0 -10px 40px -12px rgba(16,24,40,.4);
+  font-family:inherit;
+  animation:jp-up .28s cubic-bezier(.22,1,.36,1);
+}
+
+@media (min-width:640px){
+  .jp-wrap .jp-sheet{ border-radius:18px }
+}
+
+@keyframes jp-up{
+  from{ transform:translateY(24px); opacity:0 }
+  to{ transform:translateY(0); opacity:1 }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .jp-wrap .jp-sheet{ animation:none }
+}
+
+.jp-wrap .jp-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+}
+.jp-wrap .jp-head b{ font-size:15.5px }
+
+.jp-wrap .jp-close{
+  border:0;
+  background:var(--bg-2,#F2F4F7);
+  color:var(--ink-3,#667085);
+  width:30px;
+  height:30px;
+  border-radius:9px;
+  cursor:pointer;
+  font-size:14px;
+  line-height:1;
+}
+.jp-wrap .jp-close:hover{ background:#E4E7EC; color:var(--ink,#1D2939) }
+
+.jp-wrap .jp-steps{
+  margin:0;
+  padding-inline-start:20px;
+  font-size:13.5px;
+  line-height:2.15;
+}
+.jp-wrap .jp-steps li{ margin-bottom:4px }
+
+.jp-wrap .jp-note{
+  margin-top:14px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:#FFFAEB;
+  border:1px solid #FEDF89;
+  font-size:12px;
+  line-height:1.95;
+  color:#93370D;
+}
+.jp-wrap .jp-note:empty{ display:none }
+
+/* ------------------------------------------------------------------ */
+/* دکمه‌های درون صفحه (هر جایی که data-joma-install بگذاریم)            */
+/* ------------------------------------------------------------------ */
+
+/* اگر جوما کلاس btn دارد، از آن استفاده می‌کنیم. این‌ها فقط برای جاهایی
+   است که کلاس btn نبود — ظاهر یکسان با دکمه‌های خود جوما. */
+button[data-joma-install]:not(.btn):not([class]){
+  font-family:inherit;
+  font-size:13.5px;
+  font-weight:600;
+  padding:10px 18px;
+  border-radius:12px;
+  border:1px solid var(--brand,#1F6FEB);
+  background:var(--brand,#1F6FEB);
+  color:#fff;
+  cursor:pointer;
+  line-height:1.7;
+}
+button[data-joma-install]:disabled{ opacity:.6; cursor:default }
+
+.joma-install-msg{
+  display:block;
+  margin-top:8px;
+  font-size:12.5px;
+  line-height:1.9;
+  color:var(--ink-3,#667085);
+}
+.joma-install-msg.is-ok{ color:#067647 }

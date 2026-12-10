@@ -108,8 +108,18 @@ function ntf_pages_to_copy()
 function ntf_root_assets()
 {
     return array(
-        'assets/ntf-sw.js'   => 'ntf-sw.js',
-        'assets/ntf-push.js' => 'ntf-push.js',
+        'assets/ntf-sw.js'      => 'ntf-sw.js',
+        'assets/ntf-push.js'    => 'ntf-push.js',
+        /*
+         * فاز ۲۸ — دو فایل تجربهٔ نصب.
+         *
+         * چرا در ریشهٔ جوما و نه در پوشهٔ موتور:
+         *   بلوک PATCH-28 در layout.php آدرس‌شان را بدون joma_sid می‌سازد
+         *   و از ریشهٔ سایت می‌خواند. اگر داخل پوشهٔ موتور بمانند، آدرس
+         *   دو برابر می‌شود و ۴۰۴ می‌دهد.
+         */
+        'assets/ntf-install.css' => 'ntf-install.css',
+        'assets/ntf-install.js'  => 'ntf-install.js',
     );
 }
 
@@ -237,6 +247,7 @@ function ntf_edits()
              * دارد — نبودشان یعنی بلوک قدیمی است.
              */
             'upgrade' => true,
+            'tag'     => 'PATCH-7',
             'markers' => array(
                 "ntf-apple-touch-180.png",       // آیکون آیفون (تازه)
                 "apple-mobile-web-app-title",    // عنوان آیفون (تازه)
@@ -244,6 +255,64 @@ function ntf_edits()
                 // یک theme-color دارد؛ وجودش ثابت نمی‌کند بلوک تازه است.
                 "joma-notification-engine/assets/", // آدرس بدون joma_sid (تازه)
             ),
+        ),
+        /*
+         * PATCH-28 — جای دکمه و کارت نصب، در «صفحهٔ اصلی».
+         *
+         * چرا این‌جا و نه در pages/home.php:
+         *   صفحهٔ اصلی جوما، هم برای مهمان و هم برای کاربر واردشده، از
+         *   مسیر p=home رندر می‌شود و در پوشهٔ pages/ است. ویرایش آن یعنی
+         *   جای‌گزینی یک فایل جوما — که مالک پروژه ممنوع کرده.
+         *
+         * چرا این لنگر:
+         *   در head، دقیقاً بعد از مشخص‌شدن نوع صفحه (عمومی/داخل) و پیش از
+         *   باز شدن <body>، یک «نقطهٔ تصمیم» یکتاست: خطی که پوستهٔ عمومی
+         *   را true می‌کند. برخلاف بستن main که شش بار تکرار می‌شود.
+         *
+         * چه می‌کند:
+         *   ۱) اگر درخواست «صفحهٔ اصلی» بود (p خالی یا home)، کارت نصب را
+         *      بالای محتوا چاپ می‌کند.
+         *   ۲) همیشه CSS/JS کوچک نصب را بار می‌کند تا دکمهٔ داخل صفحهٔ
+         *      تنظیمات اعلان هم کار کند — یک بار در هر صفحه، با شناسهٔ
+         *      یکتا (نه با joma_sid).
+         *
+         * شرط is_file یعنی با حذف پوشهٔ موتور، این بلوک هم بی‌اثر می‌شود.
+         */
+        array(
+            'file'   => 'includes/layout.php',
+            'label'  => 'دکمهٔ نصب جوما در صفحهٔ اصلی (فاز ۲۸)',
+            'anchor' => "        \$GLOBALS['JOMA_V2_SHELL_PUBLIC'] = true;",
+            'add'    => "\n"
+                      . "    // JOMA-NTF-BEGIN — PATCH-28 (نصب از داخل سایت)\n"
+                      . "    /*\n"
+                      . "     * یک بلوک، و فقط یک بار در هر صفحه: CSS/JS نصب را می‌گذارد.\n"
+                      . "     * خطای احتمالی گرفته می‌شود تا صفحهٔ کاربر هرگز نشکند —\n"
+                      . "     * نصب قابلیت اضافه است، نه شرط باز شدن سایت.\n"
+                      . "     */\n"
+                      . "    if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_pwa.php')) {\n"
+                      . "        try {\n"
+                      . "            require_once dirname(__FILE__) . '/../joma-notification-engine/includes/notify_pwa.php';\n"
+                      . "            if (function_exists('ntf_install_assets')) ntf_install_assets();\n"
+                      . "        } catch (Throwable \$e) {\n"
+                      . "            error_log('joma install assets skipped: ' . \$e->getMessage());\n"
+                      . "        }\n"
+                      . "    }\n"
+                      . "    // JOMA-NTF-END\n",
+            'pos'    => 'before',
+            'upgrade' => true,
+            'tag'     => 'PATCH-28',
+            'needs_pwa' => true,   // در بستهٔ Push نصب نمی‌شود
+            /*
+             * نشانهٔ اختصاصی همین پچ.
+             *
+             * ⚠️ چرا لازم است: هر دو پچِ layout.php در یک فایل‌اند. نشانهٔ
+             * عمومی فایل (manifest) می‌گوید «یک بلوک اعلان این‌جاست» — نه
+             * این‌که «همین پچ نصب شده». بدون این، نصب‌کننده PATCH-28 را
+             * ندیده می‌گرفت و می‌نوشت «قبلاً انجام شده» — یعنی دکمهٔ نصب
+             * هرگز نمی‌آمد. این باگ در آزمون فاز ۲۸ دیده شد.
+             */
+            'marker'  => 'PATCH-28',
+            'markers' => array("PATCH-28", "ntf_install_assets"),
         ),
     );
 
@@ -262,6 +331,9 @@ function ntf_edits()
         'includes/layout.php'    => 'ntf-manifest.webmanifest',
     );
     foreach ($defs as $i => $d) {
+        // نشانهٔ اختصاصیِ خودِ پچ مقدم است — وگرنه دو پچ روی یک فایل،
+        // همدیگر را «قبلاً انجام شده» جا می‌زنند.
+        if (!empty($d['marker'])) continue;
         $defs[$i]['marker'] = isset($markers[$d['file']]) ? $markers[$d['file']] : NTF_MARK;
     }
     return $defs;
@@ -361,15 +433,121 @@ function ntf_block_is_current($src, array $e)
  *
  * @return string|false  متن تازه، یا false اگر ساختار بلوک پیدا نشد
  */
-function ntf_block_replace($src, $newBlock)
+function ntf_block_replace($src, $newBlock, $tag = '')
 {
-    $bStart = strpos($src, NTF_MARK . ' — PATCH-7');
-    if ($bStart === false) $bStart = strpos($src, NTF_MARK);
+    /*
+     * ⚠️ باگ واقعی که همین‌جا بود و رفع شد:
+     *   نسخهٔ قبلی همیشه سراغ «PATCH-7» می‌رفت. از فاز ۲۸ دو بلوک مستقل
+     *   در layout.php هست؛ اگر بلوک تازه (PATCH-28) به‌روزرسانی می‌شد،
+     *   این تابع بلوک PATCH-7 را پیدا می‌کرد و با متن تازه عوض می‌کرد —
+     *   یعنی پچ manifest پاک می‌شد و آیفون دیگر نصب نمی‌شد.
+     *   حالا صریحاً برچسب بلوک را می‌گیرد.
+     */
+    $needle = ($tag !== '') ? (NTF_MARK . ' — ' . $tag) : NTF_MARK;
+    $bStart = strpos($src, $needle);
     if ($bStart === false) return false;
+
+    /*
+     * ⚠️ باگ سوم که همین‌جا بود و در آزمون فاز ۲۸ دیده شد:
+     *
+     *   strpos نشانگر «JOMA-NTF-BEGIN» را پیدا می‌کند، که بعد از «// »
+     *   در همان خط است. اگر از همان نقطه ببریم، «    // » اولِ خطِ
+     *   قدیمی در فایل جا می‌ماند و بلوک تازه زیرش می‌نشیند:
+     *
+     *       //                    ← ته‌ماندهٔ خط قدیمی
+     *       // JOMA-NTF-BEGIN — … ← بلوک تازه
+     *
+     *   نتیجه: هر بار به‌روزرسانی، یک خط زائد. روی سایت مالک پروژه
+     *   همین اتفاق افتاده بود و بعداً بازگردانی نمی‌توانست پاکش کند.
+     *
+     *   درست: از **ابتدای همان خط** ببر، و «\n» اولِ بلوک تازه را
+     *   بردار تا خط خالی اضافه هم نیاید.
+     */
+    $nlPrev = strrpos(substr($src, 0, $bStart), "\n");
+    $bStart = ($nlPrev === false) ? 0 : $nlPrev + 1;
+    if (substr($newBlock, 0, 1) === "\n") $newBlock = substr($newBlock, 1);
+
     $bEnd = strpos($src, '// JOMA-NTF-END', $bStart);
     if ($bEnd === false) return false;
     $bEnd += strlen('// JOMA-NTF-END');
+    // تا انتهای همان خط، تا خط خالی جا نماند
+    $nl = strpos($src, "\n", $bEnd);
+    if ($nl !== false) $bEnd = $nl + 1;
+
     return substr($src, 0, $bStart) . $newBlock . substr($src, $bEnd);
+}
+
+/**
+ * بازیابی فایل موتور از پشتیبان «بازگردانی PWA».
+ * =====================================================================
+ * چرا این تابع لازم شد — باگ واقعی که در آزمون فاز ۲۸ دیده شد:
+ *   `ntf_pwa_revert()` فایل‌های اختصاصی PWA را از پوشهٔ موتور حذف می‌کند
+ *   (که درست است: «برداشتن مرحلهٔ PWA» یعنی واقعاً برداشته شود). ولی نسخهٔ
+ *   پشتیبان را در `_pwa-revert/` نگه می‌دارد.
+ *   نتیجه: اگر مالک پروژه بعد از بازگردانی، دوباره نصب را بزند، نصب‌کننده
+ *   دنبال `assets/ntf-install.js` می‌گردد، پیدایش نمی‌کند و می‌نویسد
+ *   «منبع پیدا نشد» — نصب نیمه‌کاره می‌ماند. یعنی بازگشت به عقب، راه
+ *   برگشت به جلو را می‌بست.
+ *
+ * این تابع پیش از هر کپی صدا زده می‌شود: اگر فایل موتور نبود و نسخهٔ
+ * پشتیبان بود، همان را برمی‌گرداند. هیچ فایل جوما را لمس نمی‌کند.
+ *
+ * @param string $root     ریشهٔ جوما
+ * @param string $rel      مسیر نسبت به ریشهٔ موتور، مثل assets/ntf-install.js
+ * @return bool  آیا فایل (از قبل یا با بازیابی) موجود است؟
+ */
+function ntf_engine_restore($root, $rel)
+{
+    $p = ntf_paths($root);
+    $src = $p['engine'] . '/' . $rel;
+    if (is_file($src)) return true;
+
+    /*
+     * ⚠️ جست‌وجوی پشتیبان باید در هر دو جا باشد.
+     *
+     * باگ واقعی که در نخستین آزمون همین تابع دیدم:
+     *   مسیر ریشه را از نصب‌کننده می‌گیرم، ولی `ntf_pwa_revert()` وقتی
+     *   بدون آرگومان صدا زده شود، ریشه را از محل خودِ فایل حساب می‌کند.
+     *   اگر این دو یکی نباشند (مثل اجرای setup.php با مسیر دیگر، یا
+     *   سایت منتقل‌شده)، پشتیبان در یک جا نوشته و در جای دیگر جست‌وجو
+     *   می‌شود و بازیابی بی‌صدا شکست می‌خورد.
+     *   راه درست: هر دو محل را بگرد.
+     */
+    $bases = array($p['engine'], dirname(dirname(dirname(__FILE__))));
+    $name  = str_replace('/', '__', $rel);
+
+    foreach ($bases as $base) {
+        if ($base === '') continue;
+        $keep = rtrim($base, '/') . '/_pwa-revert/' . $name;
+        if (!is_file($keep)) continue;
+        if (!is_dir(dirname($src)) && !@mkdir(dirname($src), 0775, true)) return false;
+        if (@copy($keep, $src)) return true;
+    }
+    return false;
+}
+
+/**
+ * آیا این بسته، مرحلهٔ PWA را دارد؟
+ * =====================================================================
+ * چرا لازم شد — باگ واقعی که در آزمون ترتیب نصب دیده شد:
+ *   دو بسته داریم: «اصلاح Push» و «PWA». فایل `install/lib_install.php`
+ *   بین دو بسته مشترک است و در هر دو یکی است. ولی بلوک PATCH-28 فقط
+ *   مال PWA است.
+ *
+ *   اتفاقی که می‌افتاد: کاربر اول بستهٔ Push را نصب می‌کرد؛ نصب‌کننده
+ *   بلوک PATCH-28 را می‌گذاشت، بعد دنبال `assets/ntf-install.js` می‌گشت
+ *   که در بستهٔ Push نیست، و دو خط «منبع پیدا نشد» می‌داد. نصب کار
+ *   می‌کرد ولی کاربر فکر می‌کرد خراب است — و بدتر: بلوکی نصب می‌شد که
+ *   فایلش وجود نداشت.
+ *
+ * راه‌حل: پیش از هر کاری ببین فایل‌های PWA در بسته هستند یا نه. اگر
+ * نیستند، پچ PATCH-28 و کپی دو فایل را کامل رد کن.
+ */
+function ntf_bundle_has_pwa($root)
+{
+    $p = ntf_paths($root);
+    return is_file($p['engine'] . '/assets/ntf-install.js')
+        && is_file($p['engine'] . '/includes/notify_pwa.php');
 }
 
 function ntf_install_run($root = null, $dryRun = false)
@@ -377,8 +555,17 @@ function ntf_install_run($root = null, $dryRun = false)
     $p = ntf_paths($root);
     $rows = array();
 
-    // ——— ویرایش چهار فایل موجود
+    // ——— ویرایش فایل‌های موجود
+    $hasPwa = ntf_bundle_has_pwa($root);
     foreach (ntf_edits() as $e) {
+        /*
+         * بستهٔ «اصلاح Push» فایل‌های PWA را ندارد. پچ PATCH-28 به آن‌ها
+         * وابسته است، پس در آن بسته نباید گذاشته شود.
+         */
+        if (!empty($e['needs_pwa']) && !$hasPwa) {
+            $rows[] = ntf_row('info', $e['file'] . ' — ' . $e['label'] . ' (این بسته فایل‌های PWA را ندارد — طبیعی است)');
+            continue;
+        }
         $path = $p['root'] . '/' . $e['file'];
         $src = @file_get_contents($path);
         if ($src === false) {
@@ -396,13 +583,35 @@ function ntf_install_run($root = null, $dryRun = false)
          *   نتیجه: منطق ارتقا هرگز اجرا نمی‌شد — یعنی کد نوشته بودیم و
          *   هرگز به آن نمی‌رسیدیم.
          */
-        if (!empty($e['upgrade']) && strpos($src, NTF_MARK) !== false
-            && !ntf_block_is_current($src, $e)) {
+        /*
+         * ⚠️ باگ دوم که همین‌جا بود و رفع شد (فاز ۲۸):
+         *   شرط قبلی «نشانگر JOMA-NTF در فایل هست» را هم می‌خواست. برای
+         *   پچ تازه‌ای که هنوز هیچ بلوکی در فایل ندارد (مثل PATCH-28 روی
+         *   سایتی که فقط PATCH-7 دارد) این شرط درست است — ولی اگر سایت
+         *   هیچ بلوکی نداشت، پچ تازه هرگز نصب نمی‌شد و پیام «بلوک اعلان
+         *   پیدا نشد» می‌داد. حالا دو حالت جدا داریم:
+         *     الف) بلوک خودش هست ⇒ با نسخهٔ تازه عوضش کن.
+         *     ب) بلوک نیست ⇒ مثل یک پچ معمولی جایش بگذار.
+         */
+        $hasOwnBlock = false;
+        if (!empty($e['tag'])) {
+            $hasOwnBlock = (strpos($src, NTF_MARK . ' — ' . $e['tag']) !== false);
+        }
+        $needUpgrade = !empty($e['upgrade']) && $hasOwnBlock
+                     && !ntf_block_is_current($src, $e);
+
+        if (!empty($e['upgrade']) && !$hasOwnBlock) {
+            // بلوک هنوز نیست — از مسیر عادی برو (لنگر جست‌وجو می‌شود)
+            $needUpgrade = false;
+        }
+
+        if ($needUpgrade) {
             if ($dryRun) {
                 $rows[] = ntf_row('ok', $e['file'] . ' — آمادهٔ به‌روزرسانی: ' . $e['label']);
                 continue;
             }
-            $out = ntf_block_replace($src, "\n" . ltrim($e['add'], "\n"));
+            $tag = isset($e['tag']) ? (string) $e['tag'] : '';
+            $out = ntf_block_replace($src, "\n" . ltrim($e['add'], "\n"), $tag);
             if ($out === false) {
                 $rows[] = ntf_row('bad', $e['file'] . ' — بلوک اعلان پیدا نشد؛ دست نزدم.');
                 continue;
@@ -424,7 +633,18 @@ function ntf_install_run($root = null, $dryRun = false)
             continue;
         }
 
-        if (strpos($src, NTF_MARK) !== false) {
+        /*
+         * آیا «همین پچ» نصب شده؟
+         *
+         * نشانهٔ عمومی فایل کافی نیست: دو پچ مستقل روی layout.php هستند.
+         * اگر نشانهٔ اختصاصی پچ نبود، یعنی این پچ نصب نشده — پس نباید
+         * بگوییم «قبلاً انجام شده»؛ باید از مسیر لنگر رد شود.
+         */
+        $patchApplied = isset($e['marker']) && $e['marker'] !== ''
+            ? (strpos($src, $e['marker']) !== false)
+            : (strpos($src, NTF_MARK) !== false);
+
+        if ($patchApplied) {
             /*
              * ⚠️ این‌جا یک باگ واقعی بود.
              *
@@ -555,6 +775,7 @@ function ntf_install_run($root = null, $dryRun = false)
 
     // ——— کپی چهار صفحه
     foreach (ntf_pages_to_copy() as $pg) {
+        ntf_engine_restore($root, 'pages/' . $pg);
         $srcPath = $p['engine'] . '/pages/' . $pg;
         $dstPath = $p['root'] . '/pages/' . $pg;
 
@@ -590,11 +811,21 @@ function ntf_install_run($root = null, $dryRun = false)
      * موتور باشد، اعلان فقط روی همان پوشه کار می‌کند و روی بقیهٔ صفحه‌ها نه.
      */
     foreach (ntf_root_assets() as $relSrc => $dstName) {
+        ntf_engine_restore($root, $relSrc);
         $srcPath = $p['engine'] . '/' . $relSrc;
         $dstPath = $p['root'] . '/' . $dstName;
 
         if (!is_file($srcPath)) {
-            $rows[] = ntf_row('bad', 'منبع پیدا نشد: ' . $relSrc);
+            /*
+             * فایل‌های PWA در بستهٔ «اصلاح Push» نیستند. نبودشان خطا
+             * نیست — فقط یعنی این بسته آن مرحله را ندارد.
+             */
+            $pwaOnly = in_array($dstName, array('ntf-install.js', 'ntf-install.css'), true);
+            if ($pwaOnly && !$hasPwa) {
+                $rows[] = ntf_row('info', $dstName . ' (این بسته فایل‌های PWA را ندارد — طبیعی است)');
+            } else {
+                $rows[] = ntf_row('bad', 'منبع پیدا نشد: ' . $relSrc);
+            }
             continue;
         }
         if (is_file($dstPath) && md5_file($srcPath) === md5_file($dstPath)) {
@@ -718,31 +949,83 @@ function ntf_pwa_revert($root = null)
     $p = ntf_paths($root);
     $done = array();
 
-    /* ---- ۱) بلوک layout.php ---- */
+    /* ---- ۱) بلوک‌های layout.php (PATCH-7 و PATCH-28) ---- */
+    /*
+     * ⚠️ چرا حلقه و نه یک بلوک:
+     *   از فاز ۲۸ دو بلوک مستقل در layout.php هست. اگر فقط یکی برداشته
+     *   شود، سایت یا نصب را نشان نمی‌دهد یا manifest را از دست می‌دهد —
+     *   و در هر دو حالت «بازگردانی» ناقص است.
+     *
+     * ترتیب مهم است: از انتهای فایل به ابتدا، چون حذف هر بلوک شمارهٔ
+     * خط‌های بلوک‌های بعدی را جابه‌جا می‌کند. این‌جا با جست‌وجوی متنی
+     * کار می‌کنیم، پس ترتیب فقط برای خوانایی است — ولی همان را هم
+     * رعایت می‌کنیم تا کد شکننده نباشد.
+     */
     $layout = $p['root'] . '/includes/layout.php';
     if (is_file($layout)) {
-        $src = (string) @file_get_contents($layout);
-        if (strpos($src, NTF_MARK . ' — PATCH-7') !== false) {
-            $bStart = strpos($src, NTF_MARK . ' — PATCH-7');
-            // شروع بلوک: ابتدای همان خط (شامل فاصله‌های تودرتو)
-            $lineStart = strrpos(substr($src, 0, $bStart), "\n");
-            $lineStart = ($lineStart === false) ? 0 : $lineStart + 1;
-            $bEnd = strpos($src, '// JOMA-NTF-END', $bStart);
-            if ($bEnd !== false) {
-                $bEnd += strlen('// JOMA-NTF-END');
-                // تا انتهای همان خط
-                $nl = strpos($src, "\n", $bEnd);
-                if ($nl !== false) $bEnd = $nl + 1;
+        foreach (array('PATCH-28', 'PATCH-7') as $tag) {
+            $src = (string) @file_get_contents($layout);
+            $needle = NTF_MARK . ' — ' . $tag;
+            if (strpos($src, $needle) === false) continue;
 
-                // پشتیبان کنار گذاشته می‌شود تا بشود دوباره نصب کرد
-                $keep = $p['engine'] . '/_pwa-revert/layout.block.txt';
-                if (!is_dir(dirname($keep))) @mkdir(dirname($keep), 0775, true);
-                @file_put_contents($keep, substr($src, $lineStart, $bEnd - $lineStart));
+            $bStart = strpos($src, $needle);
 
-                $out = substr($src, 0, $lineStart) . substr($src, $bEnd);
-                if (@file_put_contents($layout, $out) !== false) {
-                    $done[] = 'includes/layout.php — بلوک PATCH-7 برداشته شد';
+            /*
+             * ⚠️ مرزِ حذف، دقیقاً باید همان چیزی باشد که نصب‌کننده اضافه کرد.
+             *
+             * نصب‌کننده متن پچ را با یک «\n» در ابتدا می‌نویسد و در انتها
+             * هم «\n» دارد (پایان // JOMA-NTF-END). اگر بازگردانی فقط از
+             * ابتدای خط حذف کند، آن «\n» اول جا می‌ماند و یک خط خالی
+             * اضافه در فایل می‌نشیند — بی‌خطر، ولی فایل دیگر بایت‌به‌بایت
+             * با نسخهٔ پیش از نصب یکی نیست و هر مقایسه‌ای را گمراه می‌کند.
+             * پس «\n» قبل از خط شروع را هم داخل مرز می‌آوریم.
+             */
+            $nlPrev = strrpos(substr($src, 0, $bStart), "\n");
+            if ($nlPrev === false) {
+                $lineStart = 0;
+            } else {
+                $prevLine = substr($src, $nlPrev + 1, $bStart - $nlPrev - 1);
+                /*
+                 * ⚠️ حالت واقعی روی سایت مالک پروژه (دیده‌شده در آزمون):
+                 *
+                 * نسخهٔ قدیمی PATCH-7 با «    // » تمام می‌شد و بعدش
+                 * «JOMA-NTF-BEGIN» می‌آمد. یعنی خطِ پیش از بلوک، یک
+                 * «    // » ناتمام است که **بخشی از همان بلوک قدیمی**
+                 * بوده و باید با آن برود. اگر نرود، بازگردانی یک
+                 * «    // » بی‌صاحب در فایل جا می‌گذارد.
+                 *
+                 * شرط: خط پیشین فقط فاصله و «//» باشد ⇒ مال خودِ بلوک است.
+                 */
+                $lineStart = $nlPrev + 1;
+                if (trim($prevLine) === '') {
+                    $lineStart = $nlPrev;
+                } elseif (preg_match('#^[ \t]*//[ \t]*$#', $prevLine)) {
+                    $lineStart = $nlPrev;   // «    // » ته‌ماندهٔ بلوک قدیمی
                 }
+
+                /*
+                 * پس از برداشتن بلوک، ممکن است یک خط خالی اضافه بماند
+                 * (چون نصب‌کننده با «\n» شروع می‌کند). یک «\n» بعد از
+                 * نقطهٔ شروع را — فقط اگر خط خالی باشد — هم برمی‌داریم.
+                 */
+            }
+
+            $bEnd = strpos($src, '// JOMA-NTF-END', $bStart);
+            if ($bEnd === false) continue;
+
+            $bEnd += strlen('// JOMA-NTF-END');
+            // تا انتهای همان خط (شامل «\n» پایان بلوک)
+            $nl = strpos($src, "\n", $bEnd);
+            if ($nl !== false) $bEnd = $nl + 1;
+
+            // پشتیبان کنار گذاشته می‌شود تا بشود دوباره نصب کرد
+            $keep = $p['engine'] . '/_pwa-revert/layout.' . $tag . '.txt';
+            if (!is_dir(dirname($keep))) @mkdir(dirname($keep), 0775, true);
+            @file_put_contents($keep, substr($src, $lineStart, $bEnd - $lineStart));
+
+            $out = substr($src, 0, $lineStart) . substr($src, $bEnd);
+            if (@file_put_contents($layout, $out) !== false) {
+                $done[] = 'includes/layout.php — بلوک ' . $tag . ' برداشته شد';
             }
         }
     }
@@ -754,6 +1037,9 @@ function ntf_pwa_revert($root = null)
         'assets/ntf-icon-maskable-192.png',
         'assets/ntf-icon-maskable-512.png',
         'assets/ntf-apple-touch-180.png',
+        // فاز ۲۸ — دو فایل تجربهٔ نصب
+        'assets/ntf-install.js',
+        'assets/ntf-install.css',
     );
     foreach ($only as $rel) {
         $f = $p['engine'] . '/' . $rel;
@@ -764,6 +1050,26 @@ function ntf_pwa_revert($root = null)
             @copy($f, $keep);
             if (@unlink($f)) $done[] = $rel . ' — حذف شد';
         }
+    }
+
+    /*
+     * دو نسخهٔ کپی‌شده در ریشهٔ جوما.
+     *
+     * ⚠️ این‌ها را فقط اگر «همان فایل موتور» باشند حذف می‌کنیم.
+     * اگر کسی نسخهٔ خودش را گذاشته باشد، پاک‌کردنش خرابکاری است.
+     */
+    foreach (array('ntf-install.js', 'ntf-install.css') as $name) {
+        $rootFile = $p['root'] . '/' . $name;
+        $engFile  = $p['engine'] . '/assets/' . $name;
+        if (!is_file($rootFile)) continue;
+        if (is_file($engFile) && md5_file($rootFile) !== md5_file($engFile)) {
+            $done[] = $name . ' (ریشهٔ سایت) — دست‌نخورده: محتوا با موتور یکی نیست';
+            continue;
+        }
+        $keep = $p['engine'] . '/_pwa-revert/root__' . $name;
+        if (!is_dir(dirname($keep))) @mkdir(dirname($keep), 0775, true);
+        @copy($rootFile, $keep);
+        if (@unlink($rootFile)) $done[] = $name . ' (ریشهٔ سایت) — حذف شد';
     }
 
     /*

@@ -61,167 +61,107 @@ if (!function_exists('ntf_pwa_installed_hint')) {
     }
 
     /**
-     * چاپ کارت نصب.
+     * بارگذاری دارایی‌های مشترک نصب (CSS + JS) — فقط یک بار در هر صفحه.
      *
-     * @param string $variant  'settings' (کامل، با راهنما) یا 'compact'
+     * چرا این‌جا و نه در layout.php:
+     *   layout.php برای ویرایش آزاد نیست؛ نصب‌کننده فقط یک بلوک کوچک در
+     *   انتهای آن می‌گذارد (PATCH-28) که همین تابع و کارت صفحهٔ اصلی را
+     *   صدا می‌زند. بقیهٔ صفحه‌ها دست نمی‌خورند.
+     */
+    function ntf_install_assets() {
+        if (!empty($GLOBALS['__ntf_install_assets'])) return;
+        $GLOBALS['__ntf_install_assets'] = 1;
+
+        $base = rtrim((string) (isset($GLOBALS['JOMA_BASE']) ? $GLOBALS['JOMA_BASE'] : ''), '/');
+        $css  = $base . '/joma-notification-engine/assets/ntf-install.css';
+        $js   = $base . '/joma-notification-engine/assets/ntf-install.js';
+
+        /*
+         * ⚠️ آدرس با joma_url ساخته نمی‌شود.
+         * دلیل: joma_url پارامتر joma_sid (شناسهٔ نشست) را به هر آدرس
+         * می‌چسباند. برای فایل ایستا یعنی هر ورود یک آدرس تازه ⇒ مرورگر
+         * فایل را از نو دانلود می‌کند. بدتر از آن، همین باگ باعث می‌شد
+         * Service Worker در هر نشست دوباره ثبت شود و اشتراک اعلانِ قبلی
+         * یتیم بماند. این درس در فاز ۱–۲ گران تمام شد.
+         */
+        echo '<link rel="stylesheet" href="' . e($css) . '">' . "\n";
+
+        /*
+         * کارت پیشنهاد فقط در «صفحهٔ اصلی».
+         *
+         * خواستهٔ مالک: «نباید در هر بار بازشدن همهٔ صفحه‌ها بیاید».
+         * پس به‌جای این‌که جاوااسکریپت آدرس را حدس بزند، خودِ PHP که
+         * مسیر درخواست را می‌داند این پرچم را می‌دهد. یک منبع حقیقت.
+         */
+        $home = function_exists('ntf_is_home_request') ? ntf_is_home_request() : false;
+
+        $cfg = array(
+            'promo'       => (bool) $home,
+            'promoTitle'  => 'برای دسترسی سریع‌تر، جوما را روی صفحهٔ اصلی دستگاه خود نصب کنید.',
+            'promoButton' => 'نصب جوما',
+            'promoLater'  => 'بعداً',
+        );
+        echo '<script>window.JOMA_NTF_INSTALL = '
+           . json_encode($cfg, JSON_UNESCAPED_UNICODE) . ';</script>' . "\n";
+        echo '<script src="' . e($js) . '" defer></script>' . "\n";
+    }
+
+    /**
+     * کارت نصب در صفحهٔ تنظیمات اعلان و مرکز اعلان.
+     *
+     * @param string $variant  'settings' (کامل) یا 'compact'
      */
     function ntf_pwa_install_card($variant = 'settings') {
-        $urls = ntf_pwa_asset_urls();
-        $uid  = 'ntf-pwa-' . substr(md5(uniqid('', true)), 0, 6);
+        ntf_install_assets();
+        $compact = ($variant === 'compact');
         ?>
-<section class="card" id="<?php echo e($uid); ?>-card" style="margin-top:16px">
+<section class="card" style="margin-top:16px" data-joma-install-box>
   <div class="k">جوما روی صفحهٔ اصلی گوشی</div>
 
   <p class="tiny" style="margin-top:6px;line-height:2">
-    اگر جوما را روی صفحهٔ اصلی بگذاری، مثل یک اپ باز می‌شود — بدون نوار آدرس —
-    و در آیفون <b>اعلان بیرونی فقط در همین حالت کار می‌کند</b>.
+    <?php if ($compact): ?>
+      جوما را روی صفحهٔ اصلی بگذار تا مثل یک اپ باز شود — در آیفون
+      <b>اعلان بیرونی فقط در همین حالت کار می‌کند</b>.
+    <?php else: ?>
+      اگر جوما را روی صفحهٔ اصلی بگذاری، مثل یک اپ باز می‌شود — بدون نوار آدرس —
+      و در آیفون <b>اعلان بیرونی فقط در همین حالت کار می‌کند</b>.
+    <?php endif; ?>
   </p>
 
   <!-- حالت الف: نصب‌شده -->
-  <div id="<?php echo e($uid); ?>-installed" style="display:none">
-    <p class="tiny" style="margin-top:8px;color:#067647">
-      ✓ جوما روی این دستگاه نصب شده و از همین حالت باز شده است.
-    </p>
-  </div>
+  <p class="tiny" style="margin-top:8px;color:#067647;display:none"
+     data-joma-install-when="installed">
+    ✓ جوما روی این دستگاه نصب شده و از همین حالت باز شده است.
+  </p>
 
-  <!-- حالت ب: می‌شود نصب کرد -->
-  <div id="<?php echo e($uid); ?>-can" style="display:none">
+  <!-- حالت ب: هنوز نصب نشده -->
+  <div data-joma-install-when="not">
     <p style="margin-top:10px">
-      <button class="btn sm" type="button" id="<?php echo e($uid); ?>-btn">نصب روی صفحهٔ اصلی</button>
+      <button class="btn sm" type="button"
+              data-joma-install
+              data-joma-install-manual-label="راهنمای نصب جوما">نصب جوما روی صفحهٔ اصلی</button>
     </p>
-    <p class="tiny" id="<?php echo e($uid); ?>-msg" style="margin-top:8px;line-height:2"></p>
-  </div>
-
-  <!-- حالت ج: مرورگر دکمهٔ نصب نمی‌دهد (اندروید/آیفون/فایرفاکس) -->
-  <div id="<?php echo e($uid); ?>-manual" style="display:none">
-    <div id="<?php echo e($uid); ?>-manual-android" style="display:none">
-      <p class="tiny" style="margin-top:8px;line-height:2">
-        در کروم اندروید: منوی سه‌نقطه (⋮) ← <b>Add to Home screen</b>
-        (یا <b>Install app</b>) ← <b>Install</b>.
-      </p>
-    </div>
-    <div id="<?php echo e($uid); ?>-manual-ios" style="display:none">
-      <p class="tiny" style="margin-top:8px;line-height:2">
-        در آیفون باید از <b>Safari</b> باز کنی (نه کروم): دکمهٔ
-        <b>Share</b> (مربع با فلش) ← <b>Add to Home Screen</b> ←
-        <b>Add</b>. بعد جوما را از آیکون صفحهٔ اصلی باز کن.
-      </p>
-    </div>
-    <div id="<?php echo e($uid); ?>-manual-desktop" style="display:none">
-      <p class="tiny" style="margin-top:8px;line-height:2">
-        در کامپیوتر: در نوار آدرس، سمت راست، آیکون
-        <b>نصب</b> (⊕ یا مانیتور با فلش) را بزن — یا از منوی مرورگر
-        <b>Install</b> را انتخاب کن.
-      </p>
-    </div>
-  </div>
-
-  <!-- حالت د: مرورگر پشتیبانی نمی‌کند -->
-  <div id="<?php echo e($uid); ?>-none" style="display:none">
-    <p class="tiny" style="margin-top:8px;line-height:2;opacity:.8">
-      این مرورگر از نصب روی صفحهٔ اصلی پشتیبانی نمی‌کند. پیام‌ها همچنان در
-      مرکز اعلان جوما برایت می‌مانند.
+    <p class="joma-install-msg" style="margin-top:8px"></p>
+    <p class="tiny" style="margin-top:6px;line-height:2;opacity:.78">
+      نصب فقط با تأیید خودت انجام می‌شود. اگر مرورگرت پنجرهٔ نصب نداد،
+      راهنمای گام‌به‌گام باز می‌شود.
     </p>
   </div>
 </section>
-
-<script>
-(function () {
-  var UID = <?php echo json_encode($uid); ?>;
-  function $(s) { return document.getElementById(UID + s); }
-  function show(el, yes) { if (el) el.style.display = yes ? '' : 'none'; }
-
-  var card = $( '-card' );
-  if (!card) return;
-
-  /* ---- ۱) الان نصب‌شده است؟ ---- */
-  var standalone = false;
-  try {
-    standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-              || window.navigator.standalone === true;
-  } catch (e) {}
-
-  if (standalone) { show($('-installed'), true); return; }
-
-  /* ---- ۲) این مرورگر چیست؟ ---- */
-  var ua = navigator.userAgent || '';
-  var isIOS = /iPad|iPhone|iPod/.test(ua)
-           || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var isAndroid = /Android/i.test(ua);
-  var isSafari = /Safari/.test(ua) && !/Chrome|CriOS|Edg|OPR|Firefox|FxiOS/.test(ua);
-
-  var canPrompt = false;
-  var deferred = null;
-
-  /* ---- ۳) رویداد نصب کروم ---- */
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferred = e;
-    canPrompt = true;
-    show($('-manual'), false);
-    show($('-none'), false);
-    show($('-can'), true);
-  });
-
-  /* اگر نصب شد، کارت را به حالت «نصب‌شده» ببر — بدون نوسازی صفحه */
-  window.addEventListener('appinstalled', function () {
-    show($('-can'), false);
-    show($('-manual'), false);
-    show($('-installed'), true);
-  });
-
-  function paintManual() {
-    show($('-can'), false);
-    show($('-installed'), false);
-    show($('-none'), false);
-    show($('-manual'), true);
-    show($('-manual-ios'), isIOS && isSafari);
-    show($('-manual-android'), isAndroid && !isIOS);
-    show($('-manual-desktop'), !isIOS && !isAndroid);
-  }
-
-  /* ---- ۴) منتظر رویداد بمان، ولی بی‌نهایت نه ---- */
-  setTimeout(function () {
-    if (canPrompt) return;
-    if (isIOS || isAndroid) { paintManual(); return; }
-    /*
-     * کامپیوتر: کروم رویداد را دیر می‌فرستد (بعد از چند بازدید).
-     * اگر نیامد، راهنمای دستی نشان می‌دهیم — نه «پشتیبانی نمی‌شود»،
-     * چون در عمل منوی مرورگر همیشه نصب را ممکن می‌کند.
-     */
-    paintManual();
-  }, 1200);
-
-  /* ---- ۵) دکمهٔ نصب ---- */
-  var btn = $('-btn');
-  if (btn) {
-    btn.addEventListener('click', function () {
-      if (!deferred) {
-        var m = $('-msg');
-        if (m) {
-          m.textContent = 'مرورگر دکمهٔ نصب نداد. از منوی مرورگر نصب کن — راهنمایش پایین همین کارت است.';
-          m.style.color = '#b42318';
-        }
-        paintManual();
-        return;
-      }
-      btn.disabled = true;
-      deferred.prompt();
-      deferred.userChoice.then(function (choice) {
-        btn.disabled = false;
-        deferred = null;
-        canPrompt = false;
-        if (choice && choice.outcome === 'accepted') {
-          show($('-can'), false);
-          show($('-installed'), true);
-        } else {
-          paintManual();
-        }
-      }).catch(function () { btn.disabled = false; paintManual(); });
-    });
-  }
-})();
-</script>
         <?php
+    }
+
+    /**
+     * آیا این درخواست برای «صفحهٔ اصلی» است؟
+     *
+     * صفحهٔ اصلی دو حالت دارد: p=home (مهمان) و آدرس بدون پارامتر (کاربر
+     * واردشده هم همان را می‌بیند). هر دو باید کارت را ببینند.
+     *
+     * ⚠️ چرا فقط این‌جا:
+     *   خواستهٔ مالک صریح بود: «نباید در هر بار بازشدن همهٔ صفحه‌ها بیاید».
+     */
+    function ntf_is_home_request() {
+        $p = isset($_GET['p']) ? (string) $_GET['p'] : '';
+        return ($p === '' || $p === 'home');
     }
 }
