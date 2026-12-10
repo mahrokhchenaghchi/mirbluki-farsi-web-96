@@ -43,6 +43,7 @@ $__ntf_files = array(
     'notify_query.php',       // خواندن
     'notify_admin.php',       // کنسول مدیر
     'notify_pwa.php',         // کارت نصب روی صفحهٔ اصلی (PWA)
+    'notify_sub.php',         // اشتراک من (فاز ۲۹) — فقط خواندن، بدون قفل
 );
 
 foreach ($__ntf_files as $__ntf_f) {

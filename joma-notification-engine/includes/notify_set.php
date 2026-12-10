@@ -21,7 +21,7 @@
 if (!defined('NTF_SET_VERSION')) {
 
     /** نسخهٔ این جدول — با هر تغییر واقعی در فایل‌ها بالا می‌رود */
-    define('NTF_SET_VERSION', '28.0');
+    define('NTF_SET_VERSION', '29.1');
 
     /**
      * فهرست کامل فایل‌های مرحلهٔ PWA.
@@ -40,6 +40,14 @@ if (!defined('NTF_SET_VERSION')) {
              */
             'assets/ntf-install.js'                     => 'pwa-2',
             'assets/ntf-install.css'                    => 'pwa-2',
+            /*
+             * فاز ۲۹ — اشتراک من (فقط نمایش).
+             * این فایل هیچ قابلیتی را قفل نمی‌کند؛ صفحه و منطق خواندن است.
+             */
+            'includes/notify_sub.php'                   => 'sub-29.1',
+            'pages/subscription.php'                    => 'sub-29.1',
+            'install/REPORT-PHASE29-FA.txt'             => 'sub-29.1',
+            'install/CHECKLIST-FA.md'                   => 'sub-29.1',
             'assets/ntf-manifest.webmanifest'           => 'pwa-1',
             'assets/ntf-icon-192.png'                   => 'pwa-1',
             'assets/ntf-icon-512.png'                   => 'pwa-1',

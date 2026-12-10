@@ -82,6 +82,24 @@ if [ "$KIND" = "PWA" ]; then
     chk "پنجرهٔ نصب جعلی نمی‌سازد (alert)"           "! grep -q 'window.alert' assets/ntf-install.js"
     chk "پچ PATCH-28 در نصب‌کننده هست"             "grep -q 'PATCH-28' install/lib_install.php"
     chk "بازگردانی بلوک PATCH-28 را هم برمی‌دارد"    "grep -q \"'PATCH-28', 'PATCH-7'\" install/lib_install.php"
+    # ---- فاز ۲۹: اشتراک من (فقط نمایش — بدون قفل) ----
+    chk "منطق اشتراک موجود است"                  "[ -f includes/notify_sub.php ]"
+    chk "صفحهٔ اشتراک موجود است"                  "[ -f pages/subscription.php ]"
+    chk "مسیر subscription در نصب‌کننده هست"      "grep -q \"'subscription'\" install/lib_install.php"
+    chk "آیتم «اشتراک من» در نصب‌کننده هست"       "grep -q 'اشتراک من' install/lib_install.php"
+    chk "نسخهٔ منطق اشتراک ۲۹.۱ است"              "grep -q \"JOMA_SUB_VERSION', '29.1'\" includes/notify_sub.php"
+    chk "روز شروع در شمارش روزها حساب می‌شود"      "grep -q 'days_between(\$start, \$end) + 1' includes/notify_sub.php"
+    # واقعاً بررسی می‌کند: هیچ فایلی بیرون از دو فایل اشتراک نباید وضعیت را بخواند.
+    # اگر روزی کسی یک گیت اضافه کرد، همین خط قرمز می‌شود.
+    # دو فایل خودِ اشتراک استثنا هستند؛ هر فایل دیگری که وضعیت را بخواند
+    # یعنی کسی گیت اضافه کرده — و در این مرحله گیت ممنوع است.
+    chk "هیچ صفحه‌ای وضعیت اشتراک را نمی‌خواند"   "! grep -rl 'joma_sub_status' --include='*.php' pages/ api/ includes/ 2>/dev/null | grep -v -e 'notify_sub.php' -e 'subscription.php' | grep -q ."
+    # مهم: وجود واژهٔ «خرید» در توضیح کد یا در جملهٔ پشتیبانی اشکالی ندارد.
+    # چیزی که ممنوع است، **کنش قابل کلیک** است: <a>/<button> یا action به درگاه.
+    # پس همان چیزی را می‌سنجیم که کاربر می‌تواند بزند، نه واژه را.
+    chk "صفحه دکمه/لینک خرید جعلی ندارد"          "! grep -qE '(button|href)[^>]*>[^<]*(خرید|پرداخت|تمدید خودکار)' pages/subscription.php"
+    chk "صفحه به درگاه پرداخت وصل نیست"           "! grep -qE 'zarinpal|idpay|payping|gateway' pages/subscription.php"
+    chk "صفحه قیمت جعلی ندارد"                    "! grep -q 'تومان' pages/subscription.php"
     chk "لوگوی خام در بسته نیست"                 "[ ! -f assets/ntf-icon-src.png ]"
     chk "ابزارهای توسعه در بسته نیستند"           "[ ! -d tools ]"
     chk "راهنمای PWA موجود است"                  "[ -f install/GUIDE-PWA-FA.html ]"

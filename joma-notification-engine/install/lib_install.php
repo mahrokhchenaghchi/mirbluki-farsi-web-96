@@ -93,6 +93,30 @@ function ntf_pages_to_copy()
         // router جوما همیشه pages/<p>.php را می‌خواند. پس این صفحه هم
         // باید در pages/ باشد، وگرنه p=setup_push به «خانه» می‌افتد.
         'setup_push.php',
+        // فاز ۲۹ — «اشتراک من». همین قاعده: باید در pages/ باشد.
+        'subscription.php',
+    );
+}
+
+/**
+ * صفحاتی که **اختیاری** هستند: نبودنشان خطا نیست.
+ *
+ * ⚠️ چرا این تابع لازم شد — باگ واقعی که در آزمون فاز ۲۹ پیدا شد:
+ *
+ *   بستهٔ «اصلاح Push» فایل‌های اشتراک را ندارد (عمداً: به Push کاری
+ *   ندارد). ولی وقتی «subscription.php» به فهرست بالا اضافه شد،
+ *   نصب‌کننده روی نصب Push می‌گفت «منبع پیدا نشد» و بعد کل نصب را
+ *   **خودکار برمی‌گرداند**. یعنی کارِ انجام‌شده هم پاک می‌شد و کاربر
+ *   می‌دید «هیچ چیز عوض نشد».
+ *
+ *   راه‌حل: نبودِ این فایل‌ها «رد شو و ادامه بده» است، نه «شکست».
+ *   مسیر و آیتم منو هم در همان بلوک JOMA-NTF با is_file() محافظت
+ *   شده‌اند، پس مرجع مرده ساخته نمی‌شود.
+ */
+function ntf_pages_optional()
+{
+    return array(
+        'subscription.php',   // فاز ۲۹ — فقط در بستهٔ PWA هست
     );
 }
 
@@ -133,6 +157,44 @@ function ntf_root_assets()
  *
  * متن `add` عیناً همان چیزی است که در پچ‌های patches/ هست.
  */
+/**
+ * مسیرهای این بسته + مسیرهای اختیاریِ **موجود در همین بسته**.
+ *
+ * ⚠️ چرا لازم شد — باگ واقعی فاز ۲۹:
+ *   'subscription' به فهرست routes اضافه شد. بستهٔ «اصلاح Push» صفحهٔ
+ *   اشتراک را ندارد، پس نصب‌کننده هر بار می‌دید «مسیر نیست»، خط تازه
+ *   می‌نوشت، و در گام کپی صفحه شکست می‌خورد و کل نصب را برمی‌گرداند.
+ *   نتیجه: روی نصب Push، هیچ چیزی عوض نمی‌شد.
+ *
+ *   حالا: مسیر اختیاری فقط وقتی در فهرست می‌آید که فایل‌هایش واقعاً
+ *   در همین بسته باشند. بستهٔ PWA ⇒ هست. بستهٔ Push ⇒ نیست، و
+ *   نصب‌کننده دنبال چیز ناموجود نمی‌گردد.
+ */
+/**
+ * نشانه‌های بلوک منو — وابسته به بسته.
+ * کلید «subscription» فقط در بسته‌ای انتظار می‌رود که صفحه‌اش را دارد.
+ */
+function ntf_menu_markers()
+{
+    $m = array("JOMA-NTF-BEGIN — PATCH-4", "notifications");
+    $engine = __DIR__ . '/..';
+    if (is_file($engine . '/includes/notify_sub.php')
+        && is_file($engine . '/pages/subscription.php')) {
+        $m[] = "subscription";
+    }
+    return $m;
+}
+
+function ntf_routes_for_bundle(array $base)
+{
+    $engine = __DIR__ . '/..';
+    if (is_file($engine . '/includes/notify_sub.php')
+        && is_file($engine . '/pages/subscription.php')) {
+        $base[] = 'subscription';
+    }
+    return $base;
+}
+
 function ntf_edits()
 {
     $defs = array(
@@ -144,7 +206,13 @@ function ntf_edits()
              * این فهرست، نصب‌کننده می‌فهمد کدام خط کم است و فقط همان را
              * اضافه می‌کند — بدون دست‌زدن به بقیهٔ بلوک.
              */
-            'routes' => array('notifications', 'notify_settings', 'admin_notifications', 'notify_preflight', 'setup_push', 'notify_push_check'),
+            /*
+             * فاز ۲۹: 'subscription' اضافه شد.
+             * ⚠️ مسیرهای تازه فقط به همین آرایه اضافه می‌شوند — نصب‌کننده
+             * خودش می‌فهمد کدام خط در فایل نیست و فقط همان را می‌نویسد.
+             * بلوک موجود دست‌نخورده می‌ماند.
+             */
+            'routes' => ntf_routes_for_bundle(array('notifications', 'notify_settings', 'admin_notifications', 'notify_preflight', 'setup_push', 'notify_push_check')),
             'anchor' => "    'admin_recovery', // (B1-2) صدور کد بازیابی رمز — فقط مدیر\n);",
             'add'    => "\n// JOMA-NTF-BEGIN — PATCH-1 (§۱۸.۱)\n"
                       . "// پنج مسیر اعلان فقط وقتی مجاز می‌شوند که موتور اعلان روی هاست باشد.\n"
@@ -157,6 +225,17 @@ function ntf_edits()
                       . "    \$allowed[] = 'setup_push';           // ساخت کلید اعلان بیرونی (فقط مدیر)\n"
                       . "    \$allowed[] = 'notify_push_check';   // تشخیص اعلان (فقط مدیر)\n"
                       . "}\n"
+                      . "/*\n"
+                      . " * فاز ۲۹ — «اشتراک من».\n"
+                      . " * عمداً جدا از بلوک بالا: بستهٔ «اصلاح Push» فایل اشتراک را\n"
+                      . " * ندارد. اگر مسیر را باز کنیم ولی صفحه نباشد، router به\n"
+                      . " * «خانه» می‌افتد — یعنی لینک مرده. پس مسیر فقط وقتی باز\n"
+                      . " * می‌شود که هر دو فایل (منطق + صفحه) سر جایشان باشند.\n"
+                      . " */\n"
+                      . "if (is_file(dirname(__FILE__) . '/joma-notification-engine/includes/notify_sub.php')\n"
+                      . "    && is_file(dirname(__FILE__) . '/joma-notification-engine/pages/subscription.php')) {\n"
+                      . "    \$allowed[] = 'subscription';\n"
+                      . "} /* 'subscription' — فاز ۲۹؛ اگر نباشد، مسیر بسته می‌ماند */\n"
                       . "// JOMA-NTF-END",
             'pos'    => 'after',
         ),
@@ -178,13 +257,50 @@ function ntf_edits()
             'file'   => 'includes/v2_shell.php',
             'label'  => 'افزودن آیتم «اعلان‌ها» به منو',
             'anchor' => "    \$groups['main'] = joma_v2_nav_hide_personal(\$groups['main']);",
-            'add'    => "    // JOMA-NTF-BEGIN — PATCH-4 (§۱۸.۱)\n"
+            /*
+             * ⚠️ چرا نشانهٔ اختصاصی و upgrade لازم شد — باگ واقعی فاز ۲۹:
+             *
+             *   این پچ قبلاً نشانهٔ عمومی فایل را داشت. وقتی فاز ۲۹ آیتم
+             *   «اشتراک من» را به همان بلوک اضافه کرد، نصب‌کننده فقط
+             *   «آیتم اعلان‌ها هست» را دید و گفت «قبلاً انجام شده».
+             *   نتیجه: مسیر باز شد ولی هیچ آیتمی در منو نیامد — صفحه‌ای
+             *   که کاربر نمی‌تواند پیدایش کند.
+             *
+             *   حالا: اگر بلوک قدیمی است (نشانهٔ «subscrip» را ندارد) با
+             *   نسخهٔ تازه عوض می‌شود. بلوک فقط ۱۴ خط است و بازنویسی‌اش
+             *   چیزی بیرون از خودش را لمس نمی‌کند.
+             */
+            'upgrade' => true,
+            'tag'     => 'PATCH-4',
+            /*
+             * نشانه‌ها **وابسته به بسته‌اند**.
+             *
+             * در بستهٔ PWA بلوک باید «subscription» را هم داشته باشد، وگرنه
+             * قدیمی است و به‌روز می‌شود.
+             * در بستهٔ Push که صفحهٔ اشتراک را ندارد، انتظار «subscription»
+             * نداشتن یعنی هر نصب دوباره بلوک را بازنویسی می‌کند.
+             */
+            'markers' => ntf_menu_markers(),
+            'add'    => "    // JOMA-NTF-BEGIN — PATCH-4 (§۱۸.۱ + فاز ۲۹)\n"
                       . "    // آیتم «اعلان‌ها» فقط اگر موتور اعلان روی هاست نصب شده باشد.\n"
                       . "    // حذف/غیرفعال‌کردن پوشه ⇒ منو دقیقاً به حالت قبل برمی‌گردد.\n"
                       . "    if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_boot.php')) {\n"
                       . "        \$groups['more'] = array_slice(\$groups['more'], 0, 4, true)\n"
                       . "            + array('notifications' => array('اعلان‌ها', 'i-bell'))\n"
                       . "            + array_slice(\$groups['more'], 4, null, true);\n"
+                      . "        /*\n"
+                      . "         * فاز ۲۹ — «اشتراک من».\n"
+                      . "         * فقط اگر فایل منطق اشتراک روی هاست باشد. با حذف\n"
+                      . "         * پوشهٔ موتور، منو دقیقاً به حالت قبل برمی‌گردد.\n"
+                      . "         */\n"
+                      . "        if (is_file(dirname(__FILE__) . '/../joma-notification-engine/includes/notify_sub.php')\n"
+                      . "            && is_file(dirname(__FILE__) . '/../joma-notification-engine/pages/subscription.php')) {\n"
+                      . "            // هر دو فایل لازم‌اند، وگرنه آیتم منو به صفحهٔ ناموجود اشاره می‌کند.\n"
+                      . "            // i-cal: آیکون موجود در sprite جوماست (i-card وجود ندارد).\n"
+                      . "            \$groups['more'] = array_slice(\$groups['more'], 0, 5, true)\n"
+                      . "                + array('subscription' => array('اشتراک من', 'i-cal'))\n"
+                      . "                + array_slice(\$groups['more'], 5, null, true);\n"
+                      . "        }\n"
                       . "    }\n"
                       . "    // JOMA-NTF-END\n",
             'pos'    => 'before',
@@ -773,14 +889,20 @@ function ntf_install_run($root = null, $dryRun = false)
         $rows[] = ntf_row('ok', $e['file'] . ' — ' . $e['label']);
     }
 
-    // ——— کپی چهار صفحه
+    // ——— کپی صفحات
+    $optionalPages = ntf_pages_optional();
     foreach (ntf_pages_to_copy() as $pg) {
         ntf_engine_restore($root, 'pages/' . $pg);
         $srcPath = $p['engine'] . '/pages/' . $pg;
         $dstPath = $p['root'] . '/pages/' . $pg;
 
         if (!is_file($srcPath)) {
-            $rows[] = ntf_row('bad', 'منبع پیدا نشد: joma-notification-engine/pages/' . $pg);
+            if (in_array($pg, $optionalPages, true)) {
+                // فایل اختیاری در این بسته نیست — طبیعی است، نه خطا.
+                $rows[] = ntf_row('info', 'pages/' . $pg . ' — در این بسته نیست (طبیعی است)');
+            } else {
+                $rows[] = ntf_row('bad', 'منبع پیدا نشد: joma-notification-engine/pages/' . $pg);
+            }
             continue;
         }
         if (is_file($dstPath) && md5_file($srcPath) === md5_file($dstPath)) {
@@ -864,7 +986,18 @@ function ntf_install_verify($root = null)
     $bad = 0;
 
     $files = ntf_required_joma_files();
-    foreach (ntf_pages_to_copy() as $pg) $files[] = 'pages/' . $pg;
+    /*
+     * صفحات اختیاری (فاز ۲۹): فقط اگر در **همین بسته** باشند بررسی می‌شوند.
+     * در بستهٔ Push صفحهٔ اشتراک نیست و نبودنش خطا نیست — وگرنه نصب سالم
+     * هم «۱ مشکل» می‌داد و کاربر فکر می‌کرد چیزی خراب است.
+     */
+    $optional = ntf_pages_optional();
+    foreach (ntf_pages_to_copy() as $pg) {
+        if (in_array($pg, $optional, true) && !is_file($p['engine'] . '/pages/' . $pg)) {
+            continue;
+        }
+        $files[] = 'pages/' . $pg;
+    }
 
     foreach ($files as $f) {
         $path = $p['root'] . '/' . $f;

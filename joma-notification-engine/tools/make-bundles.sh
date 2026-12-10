@@ -89,6 +89,8 @@ build() {
     cp "$ENGINE/install/GUIDE-$label-FA.html" "$stage/joma-notification-engine/" 2>/dev/null || true
     # گزارش متنی — در ریشه، برای مدیر ارشد (مالک: گزارش‌ها متنی باشند، نه HTML)
     cp "$ENGINE/install/REPORT-PHASE25-FA.txt" "$stage/joma-notification-engine/" 2>/dev/null || true
+    # گزارش فاز ۲۹ — فقط در بسته‌ای که فایلش را دارد (PWA)
+    cp "$ENGINE/install/REPORT-PHASE29-FA.txt" "$stage/joma-notification-engine/" 2>/dev/null || true
     # راهنمای قدم‌به‌قدم (متنی) — برای پوشهٔ install/ تا آدرس‌ها ثابت بمانند
     cp "$ENGINE/install/GUIDE-$label-INSTALL-FA.txt" "$stage/joma-notification-engine/" 2>/dev/null || true
 
